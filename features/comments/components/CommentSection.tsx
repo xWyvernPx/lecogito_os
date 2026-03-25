@@ -324,7 +324,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ blogId, path }) 
         <div className="mt-16 max-w-3xl mx-auto border-t-2 border-dashed border-stone-300 pt-10">
             <div className="flex items-center gap-3 mb-8">
                 <MessageSquare size={20} className="text-os-accent" />
-                <h3 className="text-xl font-black uppercase tracking-tight text-stone-900">Comms Log ({data?.pagination.totalRows || 0})</h3>
+                <h3 className="text-xl font-black uppercase tracking-tight text-stone-900">Comms Log ({data?.pagination?.totalRows || 0})</h3>
             </div>
 
             {/* Main Input */}
