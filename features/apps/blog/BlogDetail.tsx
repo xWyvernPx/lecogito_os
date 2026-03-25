@@ -1,44 +1,23 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     ChevronLeft, ChevronRight, Home, Search, X, List, HelpCircle, Bookmark,
     Hash, Link as LinkIcon, PanelLeft, PanelRight, Share2, Layers
 } from 'lucide-react';
-import { CodeBlock } from '@/components/ui/CodeBlock';
-import { CalloutBlock } from '@/components/ui/CalloutBlock';
 import { ShareDialog } from '../../os/components/ShareDialog';
 import { CommentSection } from '../../comments/components/CommentSection';
 import { BlogDto, useBlogSearch, useSeries } from '@/services';
 import { blogDtoToPost, serieDtoToLocal, DEFAULT_SEARCH_REQUEST, DEFAULT_BLOG_CRITERIA, type BlogPost } from './utils';
+import { BlogContentRenderer } from './components/BlogContentRenderer';
+import { BlogContentFacade, slugify } from './blog-content-facade';
 
 interface BlogDetailProps {
     post: BlogPost;
     onBack: () => void;
 }
 
-// Helper to generate consistent IDs from text
-const slugify = (text: string) => {
-    return text
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\s-]/g, '')
-        .replace(/[\s_-]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-};
 
-// Helper to extract text from React children
-const flattenChildren = (children: React.ReactNode): string => {
-    return React.Children.toArray(children)
-        .map(child => {
-            if (typeof child === 'string' || typeof child === 'number') return String(child);
-            if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.props.children) return flattenChildren(child.props.children);
-            return '';
-        })
-        .join('');
-};
 
 export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBack }) => {
     const [currentPost, setCurrentPost] = useState<BlogDto>(initialPost);
@@ -82,22 +61,11 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
         return posts.filter(p => p.serieId === currentSeries.id).reverse();
     }, [currentSeries, posts]);
 
-    // Extract headings for "Jump to" sidebar
-    const headings = useMemo(() => {
-        const lines = (currentPost.content || '').split('\n');
-        return lines
-            .filter(line => line.trim().startsWith('#'))
-            .map(line => {
-                const match = line.trim().match(/^(#+)\s+(.+)$/);
-                if (!match) return null;
-                return {
-                    level: match[1].length,
-                    text: match[2],
-                    id: slugify(match[2])
-                };
-            })
-            .filter(Boolean) as { level: number, text: string, id: string }[];
-    }, [currentPost.content]);
+    // Extract headings for "Jump to" sidebar — supports both BLOCK and MARKDOWN
+    const headings = useMemo(
+        () => BlogContentFacade.toHeadings(currentPost.content ?? '', currentPost.contentType),
+        [currentPost.content, currentPost.contentType],
+    );
 
     // Setup Intersection Observer to track active heading
     useEffect(() => {
@@ -336,55 +304,12 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
                             </div>
                         </header>
 
-                        {/* Markdown Body */}
+                        {/* Article body — BLOCK or Markdown rendered via facade */}
                         <article className="markdown-content">
-                            <ReactMarkdown 
-                                remarkPlugins={[remarkGfm]}
-                                components={{
-                                    blockquote: CalloutBlock,
-                                    h1: ({ children }) => {
-                                        const id = slugify(flattenChildren(children));
-                                        return <h1 id={id} className="text-3xl font-black text-stone-900 mb-6 mt-12 font-sans tracking-tight scroll-mt-20">{children}</h1>;
-                                    },
-                                    h2: ({ children }) => {
-                                        const id = slugify(flattenChildren(children));
-                                        return <h2 id={id} className="text-2xl font-bold text-stone-900 mb-4 mt-10 font-sans tracking-tight scroll-mt-20">{children}</h2>;
-                                    },
-                                    h3: ({ children }) => {
-                                        const id = slugify(flattenChildren(children));
-                                        return <h3 id={id} className="text-xl font-bold text-stone-900 mb-3 mt-8 font-sans scroll-mt-20">{children}</h3>;
-                                    },
-                                    p: ({ children }) => <p className="text-[18px] leading-[1.6] text-stone-800 mb-6 font-sans">{children}</p>,
-                                    ul: ({ children }) => <ul className="mb-6 space-y-2 list-none">{children}</ul>,
-                                    ol: ({ children }) => <ol className="mb-6 space-y-2 list-decimal pl-6 marker:font-bold">{children}</ol>,
-                                    li: ({ children }) => (
-                                        <li className="text-[17px] leading-relaxed text-stone-800 flex items-start gap-3">
-                                            <span className="mt-2.5 w-1 h-1 bg-stone-300 rounded-full shrink-0" />
-                                            <div>{children}</div>
-                                        </li>
-                                    ),
-                                    hr: () => <hr className="my-12 border-stone-100" />,
-                                    img: ({ src, alt }) => (
-                                        <div className="my-10 overflow-hidden rounded-sm border border-stone-200">
-                                            <img src={src} alt={alt} className="w-full h-auto" />
-                                        </div>
-                                    ),
-                                    a: ({ href, children }) => (
-                                        <a href={href} className="text-stone-900 font-bold underline decoration-stone-200 underline-offset-4 hover:decoration-stone-900 transition-all">
-                                            {children}
-                                        </a>
-                                    ),
-                                    code({node, className, children, ...props}) {
-                                        const match = /language-(\w+)/.exec(className || '');
-                                        const value = String(children).replace(/\n$/, '');
-                                        const isBlock = match || value.includes('\n');
-                                        if (isBlock) return <CodeBlock language={match?.[1]} value={value} />;
-                                        return <code className="bg-stone-50 px-1.5 py-0.5 rounded font-mono font-bold text-[14px] text-stone-900 border border-stone-100" {...props}>{children}</code>;
-                                    }
-                                }}
-                            >
-                                {currentPost.content || currentPost.excerpt}
-                            </ReactMarkdown>
+                            <BlogContentRenderer
+                                content={currentPost.content || currentPost.excerpt}
+                                contentType={currentPost.contentType}
+                            />
                         </article>
 
                         {/* Comments Section */}

@@ -5,6 +5,7 @@ import { RetroButton, RetroBadge } from '../../../components/ui/retro-ui';
 import { SLACK_FEED, LATEST_QUESTIONS } from './data';
 import { useBlogSearch, useSeries } from '@/services';
 import { blogDtoToPost, serieDtoToLocal, DEFAULT_SEARCH_REQUEST, DEFAULT_BLOG_CRITERIA, type BlogPost } from './utils';
+import { BlogContentFacade } from './blog-content-facade';
 
 interface BlogHomeProps {
     onNavigateToArchive: () => void;
@@ -152,7 +153,7 @@ export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostC
                             )}
                         </div>
                         <h2 className="text-3xl md:text-4xl font-black text-stone-900 leading-[1.1] mb-4 group-hover:text-os-accent transition-colors">{featuredPost.title}</h2>
-                        <p className="text-stone-700 leading-relaxed text-base mb-6 line-clamp-3">{featuredPost.excerpt}</p>
+                        <p className="text-stone-700 leading-relaxed text-base mb-6 line-clamp-3">{BlogContentFacade.toExcerpt(featuredPost.content ?? featuredPost.excerpt, featuredPost.contentType) || featuredPost.excerpt}</p>
                     </article>
                 ) : (
                     <div className="p-10 text-center text-stone-400">No posts available.</div>

@@ -7,27 +7,30 @@ import {
     Save,
     Check,
     Eye,
-    EyeOff,
     FileText,
     Image as ImageIcon,
     Upload,
     Trash2,
     Loader2,
+    StickyNote,
 } from 'lucide-react';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
 import { BlockNoteView } from '@blocknote/mantine';
-import { SuggestionMenuController } from '@blocknote/react';
+import { SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
+import { filterSuggestionItems } from '@blocknote/core/extensions';
 import { RetroButton } from '@/components/ui/retro-ui';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CalloutBlock } from '@/components/ui/CalloutBlock';
 import { EditorToolbar } from './components/EditorToolbar';
 import { useBlogEditor } from './hooks/use-blog-editor';
-import { useOSStore } from '../../os/stores/os-store';
+import { CALLOUT_CONFIG } from './config';
+import type { BlogPost } from './utils';
 
 interface BlogEditorProps {
     onCancel: () => void;
     onPublish: () => void;
+    editPost?: BlogPost;
 }
 
 const markdownComponents = {
@@ -97,8 +100,9 @@ const markdownComponents = {
 export const BlogEditor: React.FC<BlogEditorProps> = ({
     onCancel,
     onPublish,
+    editPost,
 }) => {
-    const editor = useBlogEditor(onPublish);
+    const editor = useBlogEditor(onPublish, editPost);
 
     return (
         <div className="flex flex-col h-full bg-[#fdfdfd] relative">
@@ -107,7 +111,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
                 <div className="flex items-center gap-3">
                     <Scroll size={20} className="text-os-accent" />
                     <h2 className="font-bold text-lg font-serif tracking-tight text-stone-900">
-                        The Scribe's Desk
+                        {editPost ? `Editing: ${editPost.title}` : "The Scribe's Desk"}
                     </h2>
                     <div className="h-6 w-px bg-stone-400 mx-2" />
 
@@ -252,63 +256,105 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
                     setTableConfig={editor.setTableConfig}
                 />
 
-                {/* Editor + Preview panes */}
-                <div className="flex-1 flex relative">
-                    <div className={`flex-1 relative ${editor.showPreview ? 'border-r border-stone-200' : ''}`}>
-                        {editor.blocknote && (
-                            <BlockNoteView editor={editor.blocknote} theme="light">
-                                <SuggestionMenuController
-                                    triggerCharacter="@"
-                                    getItems={async (query: string) =>
-                                        editor.authors
-                                            .filter(a =>
-                                                a.toLowerCase().includes(query.toLowerCase())
-                                            )
-                                            .slice(0, 8)
-                                            .map(name => ({
-                                                title: `@${name}`,
+                {/* Editor pane — always full-width */}
+                <div className="flex-1 relative">
+                    {editor.blocknote && (
+                        <BlockNoteView editor={editor.blocknote} theme="light">
+                            {/* Slash menu: default items + all Callout variants */}
+                            <SuggestionMenuController
+                                triggerCharacter="/"
+                                getItems={async (query: string) =>
+                                    filterSuggestionItems(
+                                        [
+                                            ...getDefaultReactSlashMenuItems(editor.blocknote!),
+                                            ...Object.entries(CALLOUT_CONFIG).map(([key, cfg]) => ({
+                                                title: `Callout: ${cfg.label}`,
+                                                aliases: [key, 'callout', cfg.label.toLowerCase()],
+                                                group: 'Callouts',
+                                                icon: <StickyNote size={18} />,
+                                                subtext: `Insert a ${cfg.label} callout block`,
                                                 onItemClick: () => {
-                                                    editor.blocknote!.pasteMarkdown(`**@${name}** `);
+                                                    editor.insertCallout(key);
                                                 },
-                                            }))
-                                    }
-                                />
-                                <SuggestionMenuController
-                                    triggerCharacter="["
-                                    getItems={async (query: string) =>
-                                        editor.posts
-                                            .filter(p =>
-                                                p.title
-                                                    .toLowerCase()
-                                                    .includes(query.toLowerCase())
-                                            )
-                                            .slice(0, 10)
-                                            .map(post => ({
-                                                title: post.title,
-                                                onItemClick: () => {
-                                                    editor.blocknote!.pasteMarkdown(
-                                                        `[${post.title}](/scroll/${post.id}) `
-                                                    );
-                                                },
-                                            }))
-                                    }
-                                />
-                            </BlockNoteView>
-                        )}
-                    </div>
+                                            })),
+                                        ],
+                                        query
+                                    )
+                                }
+                            />
+                            {/* Mention menu */}
+                            <SuggestionMenuController
+                                triggerCharacter="@"
+                                getItems={async (query: string) =>
+                                    editor.authors
+                                        .filter(a =>
+                                            a.toLowerCase().includes(query.toLowerCase())
+                                        )
+                                        .slice(0, 8)
+                                        .map(name => ({
+                                            title: `@${name}`,
+                                            onItemClick: () => {
+                                                editor.blocknote!.pasteMarkdown(`**@${name}** `);
+                                            },
+                                        }))
+                                }
+                            />
+                            {/* Backlink menu */}
+                            <SuggestionMenuController
+                                triggerCharacter="["
+                                getItems={async (query: string) =>
+                                    editor.posts
+                                        .filter(p =>
+                                            p.title
+                                                .toLowerCase()
+                                                .includes(query.toLowerCase())
+                                        )
+                                        .slice(0, 10)
+                                        .map(post => ({
+                                            title: post.title,
+                                            onItemClick: () => {
+                                                editor.blocknote!.pasteMarkdown(
+                                                    `[${post.title}](/scroll/${post.id}) `
+                                                );
+                                            },
+                                        }))
+                                }
+                            />
+                        </BlockNoteView>
+                    )}
+                </div>
 
-                    {editor.showPreview && (
-                        <div className="flex-1 h-full overflow-y-auto bg-stone-50 p-8 prose prose-stone prose-sm prose-headings:font-black prose-headings:text-stone-900 prose-code:bg-stone-100 prose-code:px-1 prose-code:rounded prose-pre:bg-stone-900 prose-pre:text-green-400 max-w-none">
-                            {editor.markdown ? (
-                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                                    {editor.markdown}
-                                </ReactMarkdown>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center h-full text-stone-300">
-                                    <FileText size={48} className="mb-4 opacity-20" />
-                                    <p className="font-mono text-xs">The parchment is blank...</p>
-                                </div>
-                            )}
+            </div>
+
+            {/* Preview — right-side overlay drawer, absolute within the editor window */}
+            <div
+                className={`absolute inset-y-0 right-0 z-40 flex flex-col transition-transform duration-300 ease-in-out ${
+                    editor.showPreview ? 'translate-x-0' : 'translate-x-full'
+                }`}
+                style={{ width: '45%', boxShadow: '-4px 0 24px rgba(0,0,0,0.12)' }}
+            >
+                {/* Drawer header */}
+                <div className="h-10 shrink-0 bg-[#e8e4d9] border-b-2 border-stone-800 flex items-center justify-between px-4">
+                    <span className="text-xs font-bold uppercase tracking-wider text-stone-600 flex items-center gap-2">
+                        <Eye size={13} /> Preview
+                    </span>
+                    <button
+                        onClick={() => editor.setShowPreview(false)}
+                        className="p-1 hover:bg-stone-200 rounded"
+                    >
+                        <X size={14} className="text-stone-600" />
+                    </button>
+                </div>
+                {/* Drawer content */}
+                <div className="flex-1 overflow-y-auto bg-white p-8 prose prose-stone prose-sm prose-headings:font-black prose-headings:text-stone-900 prose-code:bg-stone-100 prose-code:px-1 prose-code:rounded prose-pre:bg-stone-900 prose-pre:text-green-400 max-w-none">
+                    {editor.markdown ? (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                            {editor.markdown}
+                        </ReactMarkdown>
+                    ) : (
+                        <div className="flex flex-col items-center justify-center h-full text-stone-300">
+                            <FileText size={48} className="mb-4 opacity-20" />
+                            <p className="font-mono text-xs">The parchment is blank...</p>
                         </div>
                     )}
                 </div>

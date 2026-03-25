@@ -70,5 +70,20 @@ export const ReactCalloutBlock = createReactBlockSpec(createCalloutBlockConfig, 
             title: match[2] || '',
         };
     },
-    toExternalHTML: props => <CalloutBlockView {...props} />,
+    toExternalHTML: ({ block, contentRef }) => {
+        const type = (block.props.calloutType || 'note') as CalloutType;
+        const title = (block.props.title || '').trim();
+        const config = CALLOUT_CONFIG[type] || CALLOUT_CONFIG.note;
+        const label = title || config.label;
+
+        // Render as a blockquote with Obsidian callout syntax so that:
+        // 1. BlockNote's HTML→Markdown converter produces `> [!type] Title\n> content`
+        // 2. The preview's CalloutBlock component can parse it correctly
+        return (
+            <blockquote>
+                <p>{`[!${type}] ${label}`}</p>
+                <div ref={contentRef as React.Ref<HTMLDivElement>} />
+            </blockquote>
+        );
+    },
 });

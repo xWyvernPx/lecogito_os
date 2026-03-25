@@ -27,6 +27,7 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
     
     const [view, setView] = useState<ViewState>('HOME');
     const [activePost, setActivePost] = useState<BlogPost | null>(null);
+    const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
 
     // Deep Linking Handler
     useEffect(() => {
@@ -41,6 +42,11 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
         }
     }, [item.postId, item.view]);
 
+    const handleEditPost = (post: BlogPost) => {
+        setEditingPost(post);
+        setView('EDITOR');
+    };
+
     const handleReadPost = (post: BlogPost) => {
         setActivePost(post);
         setView('READ');
@@ -49,8 +55,10 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
     if (view === 'EDITOR') {
         return (
             <BlogEditor 
-                onCancel={() => setView('ARCHIVE')} 
+                editPost={editingPost ?? undefined}
+                onCancel={() => { setEditingPost(null); setView('ARCHIVE'); }} 
                 onPublish={() => {
+                    setEditingPost(null);
                     setView('HOME');
                 }} 
             />
@@ -69,9 +77,10 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
         return (
             <BlogArchive 
                 onBack={() => setView('HOME')} 
-                onCompose={() => setView('EDITOR')}
+                onCompose={() => { setEditingPost(null); setView('EDITOR'); }}
                 onSettings={() => setView('SETTINGS')}
                 onPostClick={handleReadPost}
+                onEditPost={handleEditPost}
             />
         );
     }

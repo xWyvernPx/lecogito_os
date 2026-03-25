@@ -4,13 +4,16 @@ import {
     useBlogSearch,
     useCategories,
     useCreateBlog,
+    useUpdateBlog,
     useSeries,
     useUsers,
     type BlogDto,
 } from '@/services';
+import type { BlogPost } from '../utils';
 import { useCreateBatchPresignUpload } from '@/services/hooks/use-storage';
 import { getPublicUrl } from '@/lib/env';
 import { DEFAULT_SEARCH_REQUEST } from '../utils';
+import { BlogContentFacade } from '../blog-content-facade';
 import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteSchema, defaultStyleSpecs, defaultBlockSpecs } from '@blocknote/core';
 import { ReactCalloutBlock } from '../blocks/Callout/block';
@@ -42,13 +45,14 @@ const EMPTY_SUGGESTION: SuggestionState = {
 // Hook
 // ---------------------------------------------------------------------------
 
-export function useBlogEditor(onPublish: () => void) {
+export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     // ── API data ────────────────────────────────────────────────────────
     const { data: categoriesData } = useCategories(DEFAULT_SEARCH_REQUEST);
     const { data: seriesData } = useSeries(DEFAULT_SEARCH_REQUEST);
     const { data: authorsData } = useUsers(DEFAULT_SEARCH_REQUEST);
     const { data: postsData } = useBlogSearch({}, DEFAULT_SEARCH_REQUEST);
     const { mutateAsync: createBlogAsync } = useCreateBlog();
+    const { mutateAsync: updateBlogAsync } = useUpdateBlog();
     const { mutateAsync: getBatchPresignedUrls } = useCreateBatchPresignUpload();
 
     const categories = useMemo(
@@ -63,11 +67,12 @@ export function useBlogEditor(onPublish: () => void) {
     const posts = useMemo(() => postsData?.rows || [], [postsData]);
 
     // ── Form state ──────────────────────────────────────────────────────
-    const [title, setTitle] = useState('');
-    const [category, setCategory] = useState('');
-    const [serieId, setSerieId] = useState('');
+    const [title, setTitle] = useState(editPost?.title ?? '');
+    const [category, setCategory] = useState(editPost?.category ?? '');
+    const [serieId, setSerieId] = useState(editPost?.serieId ?? '');
+    // markdown is derived from the editor (display/preview only); content is stored as BLOCK JSON
     const [markdown, setMarkdown] = useState('');
-    const [thumbnail, setThumbnail] = useState<string | null>(null);
+    const [thumbnail, setThumbnail] = useState<string | null>(editPost?.thumbnail ?? null);
     const [showPreview, setShowPreview] = useState(true);
     const [isUploading, setIsUploading] = useState(false);
     const blocknote = useCreateBlockNote(
@@ -124,30 +129,30 @@ export function useBlogEditor(onPublish: () => void) {
     const [calloutType, setCalloutType] = useState<
         'note' | 'abstract' | 'info' | 'tip' | 'success' | 'question' | 'warning' | 'failure' | 'danger' | 'bug' | 'example' | 'quote'
     >('note');
-    // Set default category when categories load
+    // Set default category when categories load (only if not pre-filled from editPost)
     useEffect(() => {
-        if (categories.length > 0 && !category) {
+        if (categories.length > 0 && !category && !editPost) {
             setCategory(categories[0]);
         }
-    }, [categories, category]);
+    }, [categories, category, editPost]);
 
     useEffect(() => {
         if (!blocknote) return;
 
-        // Hydrate editor from existing markdown once at mount
-        if (markdown.trim()) {
-            blocknote.pasteMarkdown(markdown);
+        // Hydrate editor from editPost content (supports BLOCK JSON and legacy Markdown)
+        if (editPost?.content) {
+            BlogContentFacade.hydrate(blocknote, editPost.content, editPost.contentType);
         }
 
-        // Sync editor change into markdown state
+        // Keep markdown in sync for the preview pane
         const unsubscribe = blocknote.onChange(editor => {
-            const md = editor.blocksToMarkdownLossy();
-            setMarkdown(md);
+            setMarkdown(BlogContentFacade.toMarkdown(editor));
         });
 
         return () => {
             unsubscribe();
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [blocknote]);
 
     // ── Helpers ─────────────────────────────────────────────────────────
@@ -326,19 +331,14 @@ export function useBlogEditor(onPublish: () => void) {
     const insertText = (before: string, after: string = '') => {
         if (!blocknote) return;
 
-        // try to leverage BlockNote pasteMarkdown to avoid floating textarea focus syncing
+        // Ensure editor has focus before inserting – clicking a toolbar button
+        // steals focus from the editor, which prevents pasteText from landing at
+        // the cursor position and prevents SuggestionMenuController from opening.
+        blocknote.focus();
+
         const snippet = `${before}${after}`;
         if (snippet) {
             blocknote.pasteText(snippet);
-            // If inserting a single trigger character for suggestion menus (e.g. '['),
-            // ensure the editor is focused so the SuggestionMenuController can open.
-            if (before === '[' && after === '') {
-                try {
-                    blocknote.focus();
-                } catch (e) {
-                    // ignore focus errors
-                }
-            }
         }
     };
 
@@ -438,6 +438,8 @@ export function useBlogEditor(onPublish: () => void) {
             return;
         }
 
+        const serialisedContent = blocknote ? BlogContentFacade.serialize(blocknote) : '';
+
         if (!title.trim() || !markdown.trim()) {
             toast.warning('The scroll is empty! The ravens refuse to carry it.');
             return;
@@ -452,9 +454,9 @@ export function useBlogEditor(onPublish: () => void) {
 
         const newBlog: Partial<BlogDto> = {
             title,
-            description: markdown.substring(0, 200) + '...',
-            content: markdown,
-            contentType: 'MARKDOWN',
+            description: BlogContentFacade.toExcerpt(serialisedContent, BlogContentFacade.WRITE_FORMAT),
+            content: serialisedContent,
+            contentType: BlogContentFacade.WRITE_FORMAT,
             status: status === 'published' ? 'PUBLIC' : 'DRAFT',
             published: status === 'published',
             category: selectedCategory,
@@ -463,7 +465,16 @@ export function useBlogEditor(onPublish: () => void) {
         };
 
         try {
-            await createBlogAsync(newBlog);
+            if (editPost) {
+                const updateDto: BlogDto = {
+                    ...newBlog,
+                    id: Number(editPost.id),
+                    uuid: editPost.uuid,
+                } as BlogDto;
+                await updateBlogAsync(updateDto);
+            } else {
+                await createBlogAsync(newBlog);
+            }
             onPublish();
         } catch {
             toast.error('Failed to save the scroll. Please try again.');
