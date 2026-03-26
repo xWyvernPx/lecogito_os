@@ -1,5 +1,6 @@
 // Export all API services
 export * from './auth.api';
+export * from './review.api';
 export * from './blog.api';
 export * from './category.api';
 export * from './comment.api';

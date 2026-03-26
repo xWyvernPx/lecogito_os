@@ -1,5 +1,6 @@
 // Export all hooks
 export * from './use-auth';
+export * from './use-review';
 export * from './use-blog';
 export * from './use-category';
 export * from './use-comment';

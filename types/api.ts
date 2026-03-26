@@ -252,6 +252,38 @@ export interface LifeEventDto {
   lastModifiedDate?: string;
 }
 
+// ==================== AI Review Types ====================
+
+export interface Review {
+  id: string;
+  postId: number;
+  blockId: string;
+  issue: string;
+  suggestions: string[];
+  severity: 'info' | 'warning' | 'error';
+  aiGeneratedAt: string;
+  resolved?: boolean;
+}
+
+export interface ReviewThread {
+  reviewId: string;
+  replies: ReviewReply[];
+}
+
+export interface ReviewReply {
+  id: string;
+  content: string;
+  role: 'user' | 'assistant';
+  createdAt: string;
+}
+
+export interface ReviewCorrection {
+  id: string;
+  reviewId: string;
+  userFeedback: string;
+  context: string;
+}
+
 // ==================== API Error response ====================
 export interface ApiErrorResponse {
   statusCode: number;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -13,7 +13,10 @@ import {
     Trash2,
     Loader2,
     StickyNote,
+    Bot,
+    MessageSquareText,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
 import { BlockNoteView } from '@blocknote/mantine';
@@ -23,7 +26,10 @@ import { RetroButton } from '@/components/ui/retro-ui';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CalloutBlock } from '@/components/ui/CalloutBlock';
 import { EditorToolbar } from './components/EditorToolbar';
+import { ReviewDrawer } from './components/ReviewDrawer';
 import { useBlogEditor } from './hooks/use-blog-editor';
+import { useReviewStore } from './stores/review-store';
+import { useRunReviews } from '@/services';
 import { CALLOUT_CONFIG } from './config';
 import type { BlogPost } from './utils';
 
@@ -31,6 +37,7 @@ interface BlogEditorProps {
     onCancel: () => void;
     onPublish: () => void;
     editPost?: BlogPost;
+    onOpenReviewPage?: () => void;
 }
 
 const markdownComponents = {
@@ -101,8 +108,55 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
     onCancel,
     onPublish,
     editPost,
+    onOpenReviewPage,
 }) => {
     const editor = useBlogEditor(onPublish, editPost);
+
+    // ── Review store wiring ──────────────────────────────────────────────
+    const setPostId = useReviewStore((s) => s.setPostId);
+    const isDrawerOpen = useReviewStore((s) => s.isDrawerOpen);
+    const toggleDrawer = useReviewStore((s) => s.toggleDrawer);
+    const setDrawerOpen = useReviewStore((s) => s.setDrawerOpen);
+    const setActiveBlockId = useReviewStore((s) => s.setActiveBlockId);
+    const reviews = useReviewStore((s) => s.reviews);
+    const activeBlockId = useReviewStore((s) => s.activeBlockId);
+    const runReviewsMutation = useRunReviews();
+
+    // Sync postId to review store when editing a saved post
+    useEffect(() => {
+        if (editPost?.id) {
+            setPostId(parseInt(editPost.id, 10));
+        }
+    }, [editPost?.id, setPostId]);
+
+    // Highlight block in editor when activeBlockId changes
+    useEffect(() => {
+        if (activeBlockId) {
+            // BlockNote renders each block with data-id attribute; scroll to it smoothly
+            const blockEl = document.querySelector(`[data-id="${activeBlockId}"]`);
+            if (blockEl) {
+                blockEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    }, [activeBlockId]);
+
+    const handleRunReviews = () => {
+        if (!editPost?.id) {
+            toast.error('Save the post before running reviews.');
+            return;
+        }
+        const postId = parseInt(editPost.id, 10);
+        runReviewsMutation.mutate(postId, {
+            onSuccess: (data) => {
+                useReviewStore.setState({ reviews: data.data });
+                setDrawerOpen(true);
+                toast.success(`${data.data.length} review(s) generated!`);
+            },
+            onError: () => {
+                toast.error('Failed to run reviews. Check your connection.');
+            },
+        });
+    };
 
     return (
         <div className="flex flex-col h-full bg-[#fdfdfd] relative">
@@ -144,6 +198,30 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    <RetroButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleRunReviews}
+                        icon={
+                            runReviewsMutation.isPending
+                                ? <Loader2 size={14} className="animate-spin" />
+                                : <Bot size={14} />
+                        }
+                        disabled={runReviewsMutation.isPending || !editPost?.id}
+                        title={editPost?.id ? 'Run AI reviews on this post' : 'Save post first to run reviews'}
+                    >
+                        {runReviewsMutation.isPending ? 'Analyzing...' : 'Run Reviews'}
+                    </RetroButton>
+                    <RetroButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={toggleDrawer}
+                        icon={<MessageSquareText size={14} />}
+                        title="Toggle review panel"
+                    >
+                        {reviews.length > 0 ? `Reviews (${reviews.filter(r => !r.resolved).length})` : 'Reviews'}
+                    </RetroButton>
+                    <div className="h-6 w-px bg-stone-400" />
                     <RetroButton variant="ghost" size="sm" onClick={onCancel} icon={<X size={14} />}>
                         Burn Scroll
                     </RetroButton>
@@ -325,6 +403,21 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
                 </div>
 
             </div>
+
+            {/* Review Drawer — right-side overlay, shares space with Preview */}
+            <ReviewDrawer
+                visible={isDrawerOpen}
+                isLoading={runReviewsMutation.isPending}
+                reviews={reviews}
+                activeBlockId={activeBlockId}
+                onSelectBlock={(blockId, _reviewId) => {
+                    setActiveBlockId(blockId);
+                }}
+                onViewDetail={(_reviewId) => {
+                    if (onOpenReviewPage) onOpenReviewPage();
+                }}
+                onClose={() => setDrawerOpen(false)}
+            />
 
             {/* Preview — right-side overlay drawer, absolute within the editor window */}
             <div

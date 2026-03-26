@@ -5,6 +5,7 @@ import { BlogArchive } from './blog/BlogArchive';
 import { BlogEditor } from './blog/BlogEditor';
 import { BlogDetail } from './blog/BlogDetail';
 import { BlogSettings } from './blog/BlogSettings';
+import { ReviewPage } from './blog/ReviewPage';
 import { BLOG_POSTS } from './blog/data';
 import type { BlogPost } from './blog/utils';
 import { WindowDef, ContentItem } from '../../types';
@@ -20,7 +21,7 @@ interface BlogContentItem extends ContentItem {
     view?: 'HOME' | 'ARCHIVE' | 'EDITOR';
 }
 
-type ViewState = 'HOME' | 'ARCHIVE' | 'EDITOR' | 'READ' | 'SETTINGS';
+type ViewState = 'HOME' | 'ARCHIVE' | 'EDITOR' | 'READ' | 'SETTINGS' | 'REVIEW';
 
 export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
     const item = contentItem as BlogContentItem;
@@ -60,7 +61,17 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
                 onPublish={() => {
                     setEditingPost(null);
                     setView('HOME');
-                }} 
+                }}
+                onOpenReviewPage={() => setView('REVIEW')}
+            />
+        );
+    }
+
+    if (view === 'REVIEW' && editingPost) {
+        return (
+            <ReviewPage
+                post={editingPost}
+                onBack={() => setView('EDITOR')}
             />
         );
     }
