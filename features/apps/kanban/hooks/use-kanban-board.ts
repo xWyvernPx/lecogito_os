@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { DropResult } from '@hello-pangea/dnd';
+import { get, set } from 'idb-keyval';
 import { useOSStore } from '@/features/os/stores/os-store';
 import { BLOG_POSTS } from '@/features/apps/blog/data';
-import { BoardData, Task, INITIAL_DATA } from '../types';
+import { KanbanApi } from '@/services/api/kanban.api';
+import { BoardData, Task, INITIAL_DATA, SortKey, GroupBy } from '../types';
+
+const IDB_KEY = 'flow_board_data_guest';
 
 export const useKanbanBoard = () => {
     const { currentUser, spawnWindow } = useOSStore();
@@ -11,28 +15,66 @@ export const useKanbanBoard = () => {
     const [newTaskContent, setNewTaskContent] = useState('');
     const [activeColInput, setActiveColInput] = useState<string | null>(null);
     const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [sortKey, setSortKey] = useState<SortKey>('priority');
+    const [groupBy, setGroupBy] = useState<GroupBy>('none');
 
+    const isGuest = !currentUser || currentUser.type === 'guest';
     // Strict Permissions: Only 'admin' role can modify the board.
     const isAdmin = currentUser?.type === 'admin';
     const isReadOnly = !isAdmin;
 
-    useEffect(() => {
-        const saved = localStorage.getItem('flow_board_data');
-        if (saved) {
-            try {
-                setData(JSON.parse(saved));
-            } catch (e) {
-                console.error("Failed to load board data", e);
-            }
-        }
-    }, []);
+    // Debounce ref for API sync — avoids hammering the server on every keystroke
+    const syncTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    // ── Load board on mount / user-change ───────────────────────────────────
     useEffect(() => {
-        localStorage.setItem('flow_board_data', JSON.stringify(data));
-    }, [data]);
+        let cancelled = false;
+        setIsLoading(true);
+
+        const load = async () => {
+            if (isGuest) {
+                // Guest mode → IndexedDB
+                try {
+                    const saved = await get<string>(IDB_KEY);
+                    if (saved && !cancelled) setData(JSON.parse(saved));
+                } catch {
+                    // Silently fall through to INITIAL_DATA
+                }
+            } else {
+                // Authenticated → API
+                try {
+                    const res = await KanbanApi.getBoard();
+                    if (res.success && res.data && !cancelled) setData(res.data);
+                } catch {
+                    // Network/auth error — fall back to fresh board
+                    toast.error('Could not load board from server, using local copy.');
+                }
+            }
+            if (!cancelled) setIsLoading(false);
+        };
+
+        load();
+        return () => { cancelled = true; };
+    }, [isGuest]);
+
+    // ── Persist on every data change ────────────────────────────────────────
+    useEffect(() => {
+        if (isLoading) return; // Don't write until initial load completes
+
+        if (isGuest) {
+            set(IDB_KEY, JSON.stringify(data)).catch(() => {});
+        } else {
+            // Debounce API sync to avoid concurrent writes during rapid edits
+            if (syncTimeout.current) clearTimeout(syncTimeout.current);
+            syncTimeout.current = setTimeout(() => {
+                KanbanApi.syncBoard(data).catch(() => {});
+            }, 800);
+        }
+    }, [data, isGuest, isLoading]);
 
     const onDragEnd = (result: DropResult) => {
-        if (isReadOnly) return; // Prevent drag and drop for non-admins
+        if (isReadOnly) return;
 
         const { destination, source, draggableId } = result;
         if (!destination) return;
@@ -78,7 +120,6 @@ export const useKanbanBoard = () => {
             priority: 'Medium',
             severity: 'Minor',
             description: '',
-            estimated: ''
         };
 
         setData(prev => {
@@ -110,13 +151,13 @@ export const useKanbanBoard = () => {
         if (selectedTaskId === taskId) setSelectedTaskId(null);
     };
 
-    const updateTask = (taskId: string, updates: Partial<Task>) => {
+    const updateTask = useCallback((taskId: string, updates: Partial<Task>) => {
         if (isReadOnly) return;
         setData(prev => ({
             ...prev,
             tasks: { ...prev.tasks, [taskId]: { ...prev.tasks[taskId], ...updates } }
         }));
-    };
+    }, [isReadOnly]);
 
     const resetBoard = () => {
         if (isReadOnly) return;
@@ -136,6 +177,8 @@ export const useKanbanBoard = () => {
 
     return {
         data,
+        isLoading,
+        isGuest,
         newTaskContent,
         setNewTaskContent,
         activeColInput,
@@ -143,6 +186,10 @@ export const useKanbanBoard = () => {
         selectedTaskId,
         setSelectedTaskId,
         isReadOnly,
+        sortKey,
+        setSortKey,
+        groupBy,
+        setGroupBy,
         onDragEnd,
         addTask,
         deleteTask,

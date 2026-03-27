@@ -1,8 +1,9 @@
 import React from 'react';
-import { X, Trash2, Clock, ExternalLink, Save, Lock } from 'lucide-react';
+import { X, Trash2, ExternalLink, Save, Lock } from 'lucide-react';
 import { RetroButton } from '@/components/ui/retro-ui';
 import { BLOG_POSTS } from '@/features/apps/blog/data';
 import { BoardData, Task, Priority, Severity } from '../types';
+import { TimeTrackingConsole } from './TimeTrackingConsole';
 
 export interface TaskDetailModalProps {
     taskId: string;
@@ -70,21 +71,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, data, 
                                 <option value="Minor">Minor</option>
                             </select>
                         </div>
-                        <div>
-                            <label className="text-[10px] font-bold uppercase text-stone-400 block mb-1">Estimate</label>
-                            <div className="flex items-center border border-stone-300 bg-stone-50 px-3 py-2 rounded-sm focus-within:border-os-accent">
-                                <Clock size={12} className="text-stone-400 mr-2" />
-                                <input 
-                                    type="text" 
-                                    value={task.estimated || ''}
-                                    onChange={(e) => onUpdate(task.id, { estimated: e.target.value })}
-                                    disabled={isReadOnly}
-                                    placeholder="e.g. 2h"
-                                    className="w-full bg-transparent text-xs font-mono outline-none disabled:opacity-70"
-                                />
-                            </div>
-                        </div>
-                        <div>
+                        <div className="col-span-2">
                             <label className="text-[10px] font-bold uppercase text-stone-400 block mb-1">Linked Scroll</label>
                             <div className="flex gap-2">
                                 <select 
@@ -108,6 +95,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, data, 
                                 )}
                             </div>
                         </div>
+
+                        {/* Time Tracking Console spans full width */}
+                        <TimeTrackingConsole
+                            task={task}
+                            isReadOnly={isReadOnly}
+                            onUpdate={(updates) => onUpdate(task.id, updates)}
+                        />
                     </div>
 
                     <div>
