@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { PinIcon } from 'lucide-react';
 import { Task } from '../types';
+import { useKanbanTimerStore } from '../stores/kanban-timer-store';
+import { useDesktopStore } from '@/features/os/stores/desktop-store';
 
 // ── Constants ───────────────────────────────────────────────────────────────
 const RADIUS = 75;
@@ -53,74 +56,72 @@ export const TimeTrackingConsole: React.FC<TimeTrackingConsoleProps> = ({
 }) => {
     const estimateSet = task.estimateSeconds !== undefined && task.estimateSeconds > 0;
 
-    // Local timer state (not persisted — session-only)
+    // ── Global timer store ────────────────────────────────────────────────────
+    const {
+        session,
+        startSession,
+        pauseSession,
+        resumeSession,
+        registerSaveCallback,
+    } = useKanbanTimerStore();
+    const isThisTask = session?.taskId === task.id;
+    const isRunning = isThisTask && session!.isRunning;
+
+    // ── Desktop store (for pinning widget) ───────────────────────────────────
+    const { addWidget, widgets } = useDesktopStore();
+    const hasWidget = widgets.some(w => w.type === 'kanban-timer' && w.isOpen);
+
+    // ── Local display state ───────────────────────────────────────────────────
+    // Drives the dial and display when no store session is active for this task.
     const [remaining, setRemaining] = useState<number>(task.remainingSeconds ?? 0);
     const [spent, setSpent] = useState<number>(task.spentSeconds ?? 0);
-    const [isRunning, setIsRunning] = useState(false);
+
+    // Sync local state FROM store when this task's session ticks
+    useEffect(() => {
+        if (isThisTask && session) {
+            setRemaining(session.remaining);
+            setSpent(session.spent);
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isThisTask, session?.remaining, session?.spent]);
+
+    // Sync local state from task prop when no active session
+    useEffect(() => {
+        if (!isThisTask) {
+            setRemaining(task.remainingSeconds ?? 0);
+            setSpent(task.spentSeconds ?? 0);
+        }
+    }, [task.remainingSeconds, task.spentSeconds, isThisTask]);
+
+    // Keep save callback pointing to latest onUpdate while this task's console is mounted
+    useEffect(() => {
+        if (isThisTask) {
+            registerSaveCallback((r, s) => onUpdate({ remainingSeconds: r, spentSeconds: s }));
+        }
+    }, [isThisTask, onUpdate, registerSaveCallback]);
+
+    const toggleTimer = useCallback(() => {
+        if (isRunning) {
+            pauseSession();
+        } else if (isThisTask) {
+            // Resume an existing paused session
+            resumeSession();
+        } else {
+            // Start brand-new session
+            startSession(
+                task.id,
+                task.content,
+                remaining,
+                spent,
+                (r, s) => onUpdate({ remainingSeconds: r, spentSeconds: s }),
+            );
+        }
+    }, [isRunning, isThisTask, pauseSession, resumeSession, startSession, task.id, task.content, remaining, spent, onUpdate]);
 
     // Estimate config input — only active before estimate is set
     const [estimateInput, setEstimateInput] = useState<string>(
         estimateSet ? toEstimateStr(task.estimateSeconds!) : ''
     );
-
-    // Sync remaining / spent from task prop when it changes externally
-    useEffect(() => {
-        if (!isRunning) {
-            setRemaining(task.remainingSeconds ?? 0);
-            setSpent(task.spentSeconds ?? 0);
-        }
-    }, [task.remainingSeconds, task.spentSeconds, isRunning]);
-
-    // ── Timer interval ────────────────────────────────────────────────────────
-    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-    const stopInterval = useCallback(() => {
-        if (intervalRef.current) {
-            clearInterval(intervalRef.current);
-            intervalRef.current = null;
-        }
-    }, []);
-
-    useEffect(() => () => stopInterval(), [stopInterval]);
-
-    const pauseTimer = useCallback(() => {
-        stopInterval();
-        setIsRunning(false);
-        // Persist current remaining + spent to task
-        setRemaining(prev => {
-            setSpent(s => {
-                onUpdate({ remainingSeconds: prev, spentSeconds: s });
-                return s;
-            });
-            return prev;
-        });
-    }, [stopInterval, onUpdate]);
-
-    const startTimer = useCallback(() => {
-        if (remaining <= 0) return;
-        setIsRunning(true);
-        intervalRef.current = setInterval(() => {
-            setRemaining(prev => {
-                const next = prev - 1;
-                if (next <= 0) {
-                    stopInterval();
-                    setIsRunning(false);
-                    setSpent(s => {
-                        onUpdate({ remainingSeconds: 0, spentSeconds: s + 1 });
-                        return s + 1;
-                    });
-                    return 0;
-                }
-                return next;
-            });
-            setSpent(prev => prev + 1);
-        }, 1000);
-    }, [remaining, stopInterval, onUpdate]);
-
-    const toggleTimer = useCallback(() => {
-        if (isRunning) pauseTimer();
-        else startTimer();
-    }, [isRunning, pauseTimer, startTimer]);
 
     // ── Dial drag logic ───────────────────────────────────────────────────────
     const dialRef = useRef<HTMLDivElement>(null);
@@ -402,6 +403,23 @@ export const TimeTrackingConsole: React.FC<TimeTrackingConsoleProps> = ({
                         >
                             +5m
                         </button>
+
+                        {/* Pin to desktop widget */}
+                        {isRunning && !hasWidget && (
+                            <button
+                                onClick={() => addWidget({
+                                    id: 'widget-kanban-timer',
+                                    type: 'kanban-timer',
+                                    x: Math.max(0, window.innerWidth - 224),
+                                    y: 120,
+                                    isOpen: true,
+                                })}
+                                title="Pin timer to desktop"
+                                className="h-9 w-9 shrink-0 bg-white border-2 border-[#111827] flex items-center justify-center hover:bg-stone-100 active:translate-y-[1px] active:translate-x-[1px] transition-all"
+                            >
+                                <PinIcon size={13} />
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

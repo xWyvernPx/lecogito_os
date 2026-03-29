@@ -30,7 +30,7 @@ export interface DesktopIconDef {
 }
 
 // --- Widgets ---
-export type WidgetType = 'clock' | 'player';
+export type WidgetType = 'clock' | 'player' | 'kanban-timer';
 
 export interface WidgetDef {
   id: string;

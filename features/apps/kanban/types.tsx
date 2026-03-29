@@ -32,6 +32,8 @@ export function sortTasks(tasks: Task[], sortKey: SortKey): Task[] {
 
 export interface Task {
     id: string;
+    /** Numeric ID assigned by the server — present only for authenticated-user tasks. */
+    apiId?: number;
     content: string;
     description?: string;
     /** Original estimate in seconds — set once and locked. Nil = not yet configured. */
@@ -43,6 +45,8 @@ export interface Task {
     priority: Priority;
     severity: Severity;
     linkedBlogId?: string;
+    /** Numeric blog post ID from the API — used when calling linkBlogPost endpoint. */
+    linkedBlogApiId?: number;
 }
 
 export interface Column {

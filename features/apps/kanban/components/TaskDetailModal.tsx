@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Trash2, ExternalLink, Save, Lock } from 'lucide-react';
 import { RetroButton } from '@/components/ui/retro-ui';
-import { BLOG_POSTS } from '@/features/apps/blog/data';
+import { useBlogSearch } from '@/services/hooks/use-blog';
 import { BoardData, Task, Priority, Severity } from '../types';
 import { TimeTrackingConsole } from './TimeTrackingConsole';
 
@@ -12,10 +12,14 @@ export interface TaskDetailModalProps {
     onClose: () => void;
     onUpdate: (id: string, updates: Partial<Task>) => void;
     onDelete: (id: string, colId: string) => void;
-    onOpenBlog: (id: string) => void;
+    onOpenBlog: (id: string, title?: string) => void;
 }
 
 export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, data, isReadOnly, onClose, onUpdate, onDelete, onOpenBlog }) => {
+    // Hooks must be called before any early return
+    const { data: blogsData } = useBlogSearch({}, { pageIndex: 0, pageSize: 100 });
+    const apiBlogOptions = blogsData?.rows ?? [];
+
     const task = data.tasks[taskId];
     if (!task) return null;
 
@@ -76,18 +80,28 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, data, 
                             <div className="flex gap-2">
                                 <select 
                                     value={task.linkedBlogId || ''}
-                                    onChange={(e) => onUpdate(task.id, { linkedBlogId: e.target.value })}
+                                    onChange={(e) => {
+                                        const uuid = e.target.value;
+                                        const blog = apiBlogOptions.find(b => b.uuid === uuid);
+                                        onUpdate(task.id, {
+                                            linkedBlogId: uuid || undefined,
+                                            linkedBlogApiId: blog?.id,
+                                        });
+                                    }}
                                     disabled={isReadOnly}
                                     className="flex-1 bg-stone-50 border border-stone-300 px-2 py-2 text-[11px] rounded-sm outline-none focus:border-os-accent disabled:opacity-70 min-w-0"
                                 >
                                     <option value="">(None)</option>
-                                    {BLOG_POSTS.map(post => (
-                                        <option key={post.id} value={post.id}>{post.title}</option>
+                                    {apiBlogOptions.map(blog => (
+                                        <option key={blog.uuid} value={blog.uuid}>{blog.title}</option>
                                     ))}
                                 </select>
                                 {task.linkedBlogId && (
                                     <button 
-                                        onClick={() => onOpenBlog(task.linkedBlogId!)}
+                                        onClick={() => {
+                                            const blog = apiBlogOptions.find(b => b.uuid === task.linkedBlogId);
+                                            onOpenBlog(task.linkedBlogId!, blog?.title);
+                                        }}
                                         className="px-2 bg-stone-200 border border-stone-300 rounded-sm hover:bg-stone-300 text-stone-600 transition-colors"
                                     >
                                         <ExternalLink size={12} />

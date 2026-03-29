@@ -5,6 +5,7 @@ export * from './use-blog';
 export * from './use-category';
 export * from './use-comment';
 export * from './use-file';
+export * from './use-kanban';
 export * from './use-project';
 export * from './use-serie';
 export * from './use-static-content';

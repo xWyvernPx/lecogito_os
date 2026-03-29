@@ -199,6 +199,88 @@ export interface PresignedUrlDto {
   tags: string;
 }
 
+// ==================== Kanban Types ====================
+
+export type KanbanStage = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'REVIEW' | 'DONE';
+export type KanbanPriority = 'HIGH' | 'MEDIUM' | 'LOW';
+export type KanbanSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+export type KanbanHistoryEventType =
+  | 'CREATE'
+  | 'GENERAL_UPDATE'
+  | 'DELETE'
+  | 'MOVE_STAGE'
+  | 'CHANGE_PRIORITY'
+  | 'CHANGE_SEVERITY'
+  | 'CHANGE_REMAINING_TIME'
+  | 'SYNC_SPENT_TIME';
+
+export interface DefaultCreationTaskDto {
+  title: string;
+  priority: KanbanPriority;
+  severity: KanbanSeverity;
+}
+
+export interface TaskSpentTimeSyncRequest {
+  spentTime: string; // ISO-8601 duration, e.g. "PT2H30M"
+}
+
+export interface TaskRemainingTimeUpdateRequest {
+  /** Note: API field has a typo ("remaningTime"), matched intentionally */
+  remaningTime: string; // ISO-8601 duration, e.g. "PT1H"
+}
+
+export interface TaskEstimateTimeSetRequest {
+  estimateTime: string; // ISO-8601 duration, e.g. "PT4H"
+}
+
+export interface TaskHistoryQuery {
+  pageIndex?: number;
+  pageSize?: number;
+  sort?: string[];
+  totalRows?: number;
+  taskId?: number;
+  eventType?: KanbanHistoryEventType;
+}
+
+/** Query params for GET /api/v1/kanban/tasks */
+export interface TaskBoardQuery {
+  pageIndex?: number;
+  pageSize?: number;
+  sort?: string[];
+  totalRows?: number;
+  stage?: KanbanStage;
+  fromTime?: string;
+  toTime?: string;
+}
+
+/** Java Duration object as returned in TaskDto */
+export interface JavaDurationObject {
+  seconds: number;
+  zero?: boolean;
+  negative?: boolean;
+  positive?: boolean;
+}
+
+/** Task as returned by GET /api/v1/kanban/tasks and GET /api/v1/kanban/task/{id} */
+export interface TaskDto {
+  id: number;
+  title: string;
+  priority: KanbanPriority;
+  severity: KanbanSeverity;
+  stage: KanbanStage;
+  description?: string;
+  estimatedTime?: JavaDurationObject;
+  remainingTime?: JavaDurationObject;
+  spentTime?: JavaDurationObject;
+  relatedBlogPost?: {
+    id: number;
+    uuid: string;
+    title: string;
+    slug?: string;
+  };
+  deleted?: boolean;
+}
+
 
 // ==================== Life Event Types ====================
 
