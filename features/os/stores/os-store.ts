@@ -146,6 +146,8 @@ export function useOSStore() {
         removeIcon: desktopStore.removeIcon,
         toggleWidget: desktopStore.toggleWidget,
         moveWidget: desktopStore.moveWidget,
+        addWidget: desktopStore.addWidget,
+        removeWidget: desktopStore.removeWidget,
 
         setHasHydrated: systemStore.setHasHydrated,
         bootSystem: systemStore.bootSystem,

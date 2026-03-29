@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useOSStore } from '../../os/stores/os-store';
 import { ClockWidget } from './widgets/ClockWidget';
 import { MusicPlayerWidget } from './widgets/MusicPlayerWidget';
+import { KanbanTimerWidget } from './widgets/KanbanTimerWidget';
 
 export const WidgetLayer: React.FC = () => {
   const { widgets, moveWidget } = useOSStore();
@@ -27,6 +28,7 @@ export const WidgetLayer: React.FC = () => {
         >
           {widget.type === 'clock' && <ClockWidget />}
           {widget.type === 'player' && <MusicPlayerWidget />}
+          {widget.type === 'kanban-timer' && <KanbanTimerWidget />}
         </motion.div>
       ))}
     </div>

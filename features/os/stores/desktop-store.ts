@@ -27,6 +27,8 @@ export interface DesktopActions {
     resetDesktop: () => void;
     toggleWidget: (id: string) => void;
     moveWidget: (id: string, x: number, y: number) => void;
+    addWidget: (widget: WidgetDef) => void;
+    removeWidget: (id: string) => void;
 }
 
 export type DesktopStore = DesktopState & DesktopActions;
@@ -86,6 +88,18 @@ export const useDesktopStore = create<DesktopStore>()(
                     widgets: state.widgets.map(w =>
                         w.id === id ? { ...w, x, y } : w
                     ),
+                })),
+
+            addWidget: (widget) =>
+                set(state => ({
+                    widgets: state.widgets.some(w => w.id === widget.id)
+                        ? state.widgets.map(w => w.id === widget.id ? { ...w, isOpen: true } : w)
+                        : [...state.widgets, widget],
+                })),
+
+            removeWidget: (id) =>
+                set(state => ({
+                    widgets: state.widgets.filter(w => w.id !== id),
                 })),
         }),
         {
