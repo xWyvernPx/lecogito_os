@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: 'Contact Phong',
+  url: Astro.url.href,
+};
+---
+
+<BaseLayout
+  title="Contact | Cogito OS"
+  description="Get in touch with Phong — I'm open to conversations about software engineering, collaboration, and interesting projects."
+  jsonLd={jsonLd}
+>
+  <div class="max-w-3xl mx-auto px-4 py-12">
+    <nav class="text-xs mb-6 opacity-60 font-mono">
+      <a href="/" class="no-underline hover:underline" style="color: inherit;">home</a>
+      {' / '}
+      <span>contact</span>
+    </nav>
+
+    <h1 class="text-4xl font-black mb-4" style="font-family: var(--font-family-mono);">/ contact</h1>
+    <p class="text-lg opacity-70 mb-10">
+      I'm open to conversations about software engineering, collaboration, and interesting projects.
+    </p>
+
+    <!-- Contact options -->
+    <div class="grid gap-4 md:grid-cols-2 mb-10">
+      <a href="https://github.com/"
+        target="_blank" rel="noopener noreferrer"
+        class="flex items-center gap-4 p-5 border-2 no-underline transition-transform hover:-translate-y-0.5"
+        style="border-color: var(--color-os-border); background-color: var(--color-os-window); box-shadow: var(--shadow-retro-sm);">
+        <div class="w-10 h-10 border-2 flex items-center justify-center font-black flex-shrink-0"
+          style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+          GH
+        </div>
+        <div>
+          <p class="font-bold text-sm" style="color: var(--color-os-text);">GitHub</p>
+          <p class="text-xs opacity-60">Open source & projects</p>
+        </div>
+      </a>
+
+      <a href="mailto:phong@example.com"
+        class="flex items-center gap-4 p-5 border-2 no-underline transition-transform hover:-translate-y-0.5"
+        style="border-color: var(--color-os-border); background-color: var(--color-os-window); box-shadow: var(--shadow-retro-sm);">
+        <div class="w-10 h-10 border-2 flex items-center justify-center font-black flex-shrink-0"
+          style="border-color: var(--color-os-border); background-color: var(--color-os-accent);">
+          @
+        </div>
+        <div>
+          <p class="font-bold text-sm" style="color: var(--color-os-text);">Email</p>
+          <p class="text-xs opacity-60">Direct message</p>
+        </div>
+      </a>
+    </div>
+
+    <!-- Separator -->
+    <div class="border-t-2 pt-8" style="border-color: var(--color-os-border);">
+      <p class="text-sm opacity-60 font-mono">
+        // I typically respond within a few days.
+      </p>
+    </div>
+  </div>
+</BaseLayout>

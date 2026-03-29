@@ -1,0 +1,142 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
+const recentPosts = allPosts
+  .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime())
+  .slice(0, 3);
+
+const allProjects = await getCollection('projects', ({ data }) => !data.draft && data.featured);
+const featuredProjects = allProjects
+  .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime())
+  .slice(0, 4);
+
+const siteUrl = Astro.site?.toString() ?? 'http://localhost:4321';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Phong',
+  url: siteUrl,
+  jobTitle: 'Software Engineer',
+  description: 'Software engineer, builder, and thinker. I write about product engineering, architecture, and building in public.',
+  sameAs: ['https://github.com/'],
+};
+---
+
+<BaseLayout
+  title="Cogito OS — Portfolio & Blog by Phong"
+  description="Software engineer, builder, and thinker. I write about product engineering, architecture, and building in public."
+  jsonLd={jsonLd}
+>
+  <section class="border-b-2 py-16 md:py-24" style="border-color: var(--color-os-border);">
+    <div class="max-w-5xl mx-auto px-4">
+      <div class="max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 border-2 mb-6 text-xs font-mono"
+          style="border-color: var(--color-os-border); background-color: var(--color-os-window); box-shadow: var(--shadow-retro-sm);">
+          <span class="w-2 h-2 rounded-full inline-block" style="background-color: var(--color-os-accent);"></span>
+          system online
+        </div>
+        <h1 class="text-4xl md:text-6xl font-black leading-tight mb-4" style="font-family: var(--font-family-mono);">
+          Hello, I'm Phong.<br />
+          <span style="color: var(--color-os-accent);">I build things.</span>
+        </h1>
+        <p class="text-lg opacity-70 mb-8 max-w-lg">
+          Software engineer, builder, and thinker. I write about product engineering, architecture, and building in public.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="/blog" class="px-6 py-3 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5"
+            style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-md);">
+            Read the Blog
+          </a>
+          <a href="/portfolio" class="px-6 py-3 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5"
+            style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-md);">
+            View Portfolio
+          </a>
+          <a href="/app" class="px-6 py-3 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5 opacity-70"
+            style="border-color: var(--color-os-border);">
+            Launch App →
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {recentPosts.length > 0 && (
+    <section class="py-14 border-b-2" style="border-color: var(--color-os-border);">
+      <div class="max-w-5xl mx-auto px-4">
+        <div class="flex items-center justify-between mb-8">
+          <h2 class="text-2xl font-black" style="font-family: var(--font-family-mono);">Recent Posts</h2>
+          <a href="/blog" class="text-sm font-bold no-underline hover:underline" style="color: var(--color-os-accent);">All posts →</a>
+        </div>
+        <div class="grid gap-5 md:grid-cols-3">
+          {recentPosts.map((post) => (
+            <article class="flex flex-col border-2 overflow-hidden transition-transform hover:-translate-y-0.5"
+              style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm); background-color: var(--color-os-window);">
+              {post.data.thumbnail && (
+                <a href={`/blog/${post.id}`}>
+                  <img src={post.data.thumbnail} alt={post.data.title} class="w-full h-36 object-cover border-b-2"
+                    style="border-color: var(--color-os-border);" loading="lazy" width="300" height="144" />
+                </a>
+              )}
+              <div class="p-4 flex flex-col flex-1 gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 border self-start"
+                  style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">{post.data.category}</span>
+                <h3 class="text-sm font-bold leading-tight">
+                  <a href={`/blog/${post.id}`} class="no-underline hover:underline" style="color: var(--color-os-text);">{post.data.title}</a>
+                </h3>
+                <p class="text-xs opacity-60 mt-auto">{new Date(post.data.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {featuredProjects.length > 0 && (
+    <section class="py-14 border-b-2" style="border-color: var(--color-os-border);">
+      <div class="max-w-5xl mx-auto px-4">
+        <div class="flex items-center justify-between mb-8">
+          <h2 class="text-2xl font-black" style="font-family: var(--font-family-mono);">Featured Projects</h2>
+          <a href="/portfolio" class="text-sm font-bold no-underline hover:underline" style="color: var(--color-os-accent);">All projects →</a>
+        </div>
+        <div class="grid gap-5 md:grid-cols-2">
+          {featuredProjects.map((project) => (
+            <article class="flex gap-4 p-4 border-2 transition-transform hover:-translate-y-0.5"
+              style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm); background-color: var(--color-os-window);">
+              {project.data.thumbnail && (
+                <img src={project.data.thumbnail} alt={project.data.title} class="w-16 h-16 object-cover border flex-shrink-0"
+                  style="border-color: var(--color-os-border);" loading="lazy" width="64" height="64" />
+              )}
+              <div class="flex flex-col gap-1 min-w-0">
+                <span class="text-xs font-bold px-1.5 py-0.5 border self-start"
+                  style="border-color: var(--color-os-border); background-color: var(--color-os-accent);">{project.data.type.replace(/_/g, ' ')}</span>
+                <h3 class="text-sm font-bold">
+                  <a href={`/portfolio/${project.id}`} class="no-underline hover:underline" style="color: var(--color-os-text);">{project.data.title}</a>
+                </h3>
+                <p class="text-xs opacity-60 truncate">{project.data.description}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="py-14">
+    <div class="max-w-5xl mx-auto px-4">
+      <div class="border-2 p-8 md:p-12 text-center"
+        style="border-color: var(--color-os-border); background-color: var(--color-os-window); box-shadow: var(--shadow-retro-lg);">
+        <p class="text-xs font-mono mb-3 opacity-60">// interactive workspace</p>
+        <h2 class="text-2xl md:text-3xl font-black mb-3" style="font-family: var(--font-family-mono);">Try the OS Experience</h2>
+        <p class="opacity-70 mb-6 max-w-sm mx-auto text-sm">A fully interactive web desktop with terminal, kanban, AI tools, and more.</p>
+        <a href="/app" class="inline-flex items-center gap-2 px-8 py-3 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5"
+          style="border-color: var(--color-os-border); background-color: var(--color-os-text); color: var(--color-os-bg); box-shadow: var(--shadow-retro-md);">
+          Launch Cogito OS →
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

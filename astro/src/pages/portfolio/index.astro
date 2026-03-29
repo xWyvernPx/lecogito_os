@@ -1,0 +1,148 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const allProjects = await getCollection('projects', ({ data }) => !data.draft);
+const sortedProjects = allProjects.sort(
+  (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime()
+);
+
+const typeColors: Record<string, string> = {
+  OFFICIAL: 'var(--color-os-accent)',
+  SIDE_PROJECT: '#3b82f6',
+  OPEN_SOURCE: '#22c55e',
+  INTERNAL: '#a8a29e',
+  CLOSED_SOURCE: '#78716c',
+  EXTENSION: '#eab308',
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Portfolio | Cogito OS',
+  description: 'Projects and work by Phong — software engineer and builder.',
+  url: Astro.url.href,
+};
+---
+
+<BaseLayout
+  title="Portfolio | Cogito OS"
+  description="Projects and work by Phong — software engineer and builder."
+  jsonLd={jsonLd}
+>
+  <div class="max-w-5xl mx-auto px-4 py-12">
+    <!-- Page header -->
+    <div class="mb-10">
+      <h1 class="text-4xl font-black mb-3" style="font-family: var(--font-family-mono);">
+        / portfolio
+      </h1>
+      <p class="text-lg opacity-70">
+        A selection of projects I've built or contributed to.
+      </p>
+    </div>
+
+    <!-- Projects grid -->
+    <div class="grid gap-6 md:grid-cols-2">
+      {sortedProjects.map((project) => {
+        const badgeColor = typeColors[project.data.type] ?? 'var(--color-os-accent)';
+        return (
+          <article
+            class="flex flex-col border-2 overflow-hidden transition-transform hover:-translate-y-0.5"
+            style={`border-color: var(--color-os-border); box-shadow: var(--shadow-retro-md); background-color: var(--color-os-window);`}
+          >
+            {project.data.thumbnail && (
+              <a href={`/portfolio/${project.id}`}>
+                <img
+                  src={project.data.thumbnail}
+                  alt={project.data.title}
+                  class="w-full h-48 object-cover border-b-2"
+                  style="border-color: var(--color-os-border);"
+                  loading="lazy"
+                  width="600"
+                  height="192"
+                />
+              </a>
+            )}
+            <div class="flex flex-col flex-1 p-5 gap-3">
+              <div class="flex items-center justify-between">
+                <span
+                  class="text-xs font-black px-2 py-0.5 border text-white"
+                  style={`border-color: var(--color-os-border); background-color: ${badgeColor};`}
+                >
+                  {project.data.type.replace(/_/g, ' ')}
+                </span>
+                {project.data.featured && (
+                  <span class="text-xs font-bold px-2 py-0.5 border"
+                    style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+                    ★ Featured
+                  </span>
+                )}
+              </div>
+
+              <h2 class="text-lg font-black">
+                <a
+                  href={`/portfolio/${project.id}`}
+                  class="no-underline hover:underline"
+                  style="color: var(--color-os-text);"
+                >
+                  {project.data.title}
+                </a>
+              </h2>
+
+              <p class="text-sm opacity-70 flex-1">{project.data.description}</p>
+
+              {project.data.tags && project.data.tags.length > 0 && (
+                <div class="flex flex-wrap gap-1">
+                  {project.data.tags.map((tag) => (
+                    <span class="text-xs px-1.5 py-0.5 font-mono border"
+                      style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div class="flex gap-2 pt-2 border-t" style="border-color: var(--color-os-border);">
+                <a
+                  href={`/portfolio/${project.id}`}
+                  class="px-3 py-1 text-xs font-bold border-2 no-underline"
+                  style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm);"
+                >
+                  Details →
+                </a>
+                {project.data.demoUrl && (
+                  <a
+                    href={project.data.demoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1 text-xs font-bold border-2 no-underline"
+                    style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);"
+                  >
+                    Demo ↗
+                  </a>
+                )}
+                {project.data.sourceUrl && (
+                  <a
+                    href={project.data.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1 text-xs font-bold border-2 no-underline opacity-70"
+                    style="border-color: var(--color-os-border);"
+                  >
+                    Source ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    {sortedProjects.length === 0 && (
+      <div class="text-center py-16 opacity-50">
+        <p class="text-xl font-mono">// no projects yet</p>
+      </div>
+    )}
+  </div>
+</BaseLayout>

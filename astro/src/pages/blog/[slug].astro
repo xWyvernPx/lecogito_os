@@ -1,0 +1,140 @@
+---
+import { getCollection, render } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      relatedPosts: posts
+        .filter((p) => p.id !== post.id && p.data.category === post.data.category)
+        .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime())
+        .slice(0, 3),
+    },
+  }));
+}
+
+const { post, relatedPosts } = Astro.props;
+const { Content } = await render(post);
+
+const formattedDate = new Date(post.data.date).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+---
+
+<BlogLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={post.data.thumbnail ?? post.data.ogImage}
+  author={post.data.author}
+  datePublished={new Date(post.data.date).toISOString()}
+  category={post.data.category}
+  tags={post.data.tags}
+  canonicalUrl={Astro.url.href}
+>
+  <div class="max-w-3xl mx-auto px-4 py-12">
+    <!-- Breadcrumb -->
+    <nav class="text-xs mb-6 opacity-60 font-mono">
+      <a href="/" class="no-underline hover:underline" style="color: inherit;">home</a>
+      {' / '}
+      <a href="/blog" class="no-underline hover:underline" style="color: inherit;">blog</a>
+      {' / '}
+      <span>{post.id}</span>
+    </nav>
+
+    <!-- Post header -->
+    <header class="mb-8">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="text-xs font-bold px-2 py-1 border-2"
+          style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);">
+          {post.data.category}
+        </span>
+        {post.data.readTime && (
+          <span class="text-xs opacity-60">{post.data.readTime} read</span>
+        )}
+      </div>
+
+      <h1 class="text-3xl md:text-4xl font-black leading-tight mb-4">
+        {post.data.title}
+      </h1>
+
+      <p class="text-lg opacity-70 mb-4">{post.data.description}</p>
+
+      <div class="flex items-center gap-4 text-sm opacity-60 pb-6 border-b-2"
+        style="border-color: var(--color-os-border);">
+        <span>By <strong>{post.data.author}</strong></span>
+        <span>·</span>
+        <time datetime={new Date(post.data.date).toISOString()}>{formattedDate}</time>
+      </div>
+    </header>
+
+    <!-- Thumbnail -->
+    {post.data.thumbnail && (
+      <img
+        src={post.data.thumbnail}
+        alt={post.data.title}
+        class="w-full h-64 md:h-80 object-cover border-2 mb-8"
+        style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-md);"
+        width="800"
+        height="320"
+      />
+    )}
+
+    <!-- Post content -->
+    <div class="prose prose-sm md:prose-base max-w-none
+      prose-headings:font-black prose-headings:font-mono
+      prose-a:text-[var(--color-os-accent)] prose-a:underline
+      prose-blockquote:border-l-4 prose-blockquote:border-[var(--color-os-accent)]
+      prose-code:bg-[var(--color-os-bg)] prose-code:px-1 prose-code:rounded
+      prose-pre:border-2 prose-pre:border-[var(--color-os-border)]">
+      <Content />
+    </div>
+
+    <!-- Tags -->
+    {post.data.tags && post.data.tags.length > 0 && (
+      <div class="flex flex-wrap gap-2 mt-8 pt-6 border-t-2"
+        style="border-color: var(--color-os-border);">
+        {post.data.tags.map((tag) => (
+          <span class="text-xs px-2 py-1 border font-mono"
+            style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+            #{tag}
+          </span>
+        ))}
+      </div>
+    )}
+
+    <!-- Related posts -->
+    {relatedPosts.length > 0 && (
+      <section class="mt-12 pt-8 border-t-2" style="border-color: var(--color-os-border);">
+        <h2 class="text-lg font-black mb-4" style="font-family: var(--font-family-mono);">
+          Related posts
+        </h2>
+        <div class="grid gap-4 md:grid-cols-3">
+          {relatedPosts.map((related) => (
+            <a href={`/blog/${related.id}`}
+              class="block p-3 border-2 no-underline hover:-translate-y-0.5 transition-transform"
+              style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm); background-color: var(--color-os-window);">
+              <p class="text-xs font-bold mb-1">{related.data.category}</p>
+              <p class="text-sm font-semibold leading-tight" style="color: var(--color-os-text);">
+                {related.data.title}
+              </p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Back link -->
+    <div class="mt-10">
+      <a href="/blog"
+        class="inline-flex items-center gap-2 px-4 py-2 border-2 font-bold text-sm no-underline transition-transform hover:-translate-y-0.5"
+        style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm);">
+        ← Back to Blog
+      </a>
+    </div>
+  </div>
+</BlogLayout>

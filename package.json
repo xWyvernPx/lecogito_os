@@ -4,9 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "concurrently --kill-others-on-fail \"pnpm:dev:vite\" \"pnpm:dev:astro\"",
+    "dev:vite": "pnpm exec vite",
+    "dev:astro": "cd astro && pnpm run dev",
+    "build": "pnpm run build:astro && pnpm run build:vite",
+    "build:vite": "pnpm exec vite build",
+    "build:astro": "cd astro && pnpm run build",
+    "preview": "concurrently \"pnpm:preview:vite\" \"pnpm:preview:astro\"",
+    "preview:vite": "pnpm exec vite preview",
+    "preview:astro": "cd astro && pnpm run preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

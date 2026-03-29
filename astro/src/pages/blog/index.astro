@@ -1,0 +1,108 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
+const sortedPosts = allPosts.sort(
+  (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime()
+);
+
+const categories = [...new Set(sortedPosts.map((p) => p.data.category))];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'Cogito OS Blog',
+  description: 'Articles on product engineering, software architecture, and building in public.',
+  url: Astro.url.href,
+};
+---
+
+<BaseLayout
+  title="Blog | Cogito OS"
+  description="Articles on product engineering, software architecture, and building in public."
+  jsonLd={jsonLd}
+>
+  <div class="max-w-5xl mx-auto px-4 py-12">
+    <!-- Page header -->
+    <div class="mb-10">
+      <h1 class="text-4xl font-black mb-3" style="font-family: var(--font-family-mono);">
+        / blog
+      </h1>
+      <p class="text-lg opacity-70">
+        Articles on product engineering, architecture, and building in public.
+      </p>
+    </div>
+
+    <!-- Category filter pills -->
+    <div class="flex flex-wrap gap-2 mb-8">
+      <span class="px-3 py-1 text-xs font-bold border-2"
+        style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);">
+        All
+      </span>
+      {categories.map((cat) => (
+        <span class="px-3 py-1 text-xs font-bold border-2 cursor-pointer hover:bg-opacity-10"
+          style="border-color: var(--color-os-border);">
+          {cat}
+        </span>
+      ))}
+    </div>
+
+    <!-- Post grid -->
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {sortedPosts.map((post) => (
+        <article
+          class="flex flex-col border-2 overflow-hidden transition-transform hover:-translate-y-0.5"
+          style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-md); background-color: var(--color-os-window);"
+        >
+          {post.data.thumbnail && (
+            <a href={`/blog/${post.slug}`}>
+              <img
+                src={post.data.thumbnail}
+                alt={post.data.title}
+                class="w-full h-44 object-cover border-b-2"
+                style="border-color: var(--color-os-border);"
+                loading="lazy"
+                width="400"
+                height="176"
+              />
+            </a>
+          )}
+          <div class="flex flex-col flex-1 p-4 gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 border"
+                style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+                {post.data.category}
+              </span>
+              {post.data.readTime && (
+                <span class="text-xs opacity-60">{post.data.readTime} read</span>
+              )}
+            </div>
+
+            <h2 class="text-base font-bold leading-tight">
+              <a href={`/blog/${post.id}`}
+                class="no-underline hover:underline"
+                style="color: var(--color-os-text);">
+                {post.data.title}
+              </a>
+            </h2>
+
+            <p class="text-sm opacity-70 flex-1">{post.data.description}</p>
+
+            <div class="flex items-center justify-between text-xs opacity-60 pt-2 border-t"
+              style="border-color: var(--color-os-border);">
+              <span>{post.data.author}</span>
+              <span>{new Date(post.data.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    {sortedPosts.length === 0 && (
+      <div class="text-center py-16 opacity-50">
+        <p class="text-xl font-mono">// no posts yet</p>
+      </div>
+    )}
+  </div>
+</BaseLayout>
