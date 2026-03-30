@@ -9,17 +9,21 @@ import { ShareDialog } from '../../os/components/ShareDialog';
 import { CommentSection } from '../../comments/components/CommentSection';
 import { BlogDto, useBlogSearch, useSeries } from '@/services';
 import { blogDtoToPost, serieDtoToLocal, DEFAULT_SEARCH_REQUEST, DEFAULT_BLOG_CRITERIA, type BlogPost } from './utils';
+import { useWindowStore } from '../../os/stores/window-store';
+import { buildWindowPath } from '../../os/hooks/use-window-url';
 import { BlogContentRenderer } from './components/BlogContentRenderer';
 import { BlogContentFacade, slugify } from './blog-content-facade';
 
 interface BlogDetailProps {
     post: BlogPost;
     onBack: () => void;
+    /** Window ID for URL sync. Pass from BlogNews to keep address bar in sync. */
+    winId?: string;
 }
 
 
 
-export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBack }) => {
+export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBack, winId }) => {
     const [currentPost, setCurrentPost] = useState<BlogDto>(initialPost);
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
@@ -37,6 +41,16 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
     useEffect(() => {
         setCurrentPost(initialPost);
     }, [initialPost]);
+
+    // Sync the active post ID to the window's currentPath for URL routing
+    useEffect(() => {
+        if (!winId) return;
+        const postId = String(currentPost.id);
+        useWindowStore.getState().updateWindow(winId, { currentPath: postId });
+        return () => {
+            useWindowStore.getState().updateWindow(winId, { currentPath: undefined });
+        };
+    }, [winId, currentPost.id]);
 
     // Fetch data from API
     const { data: blogsData } = useBlogSearch(DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST);
@@ -120,7 +134,7 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
                     title: currentPost.title,
                     description: currentPost.excerpt,
                     image: currentPost.thumbnail,
-                    url: `https://designeros.app/blog/${currentPost.id}`
+                    url: `${window.location.origin}${buildWindowPath('blog', String(currentPost.id)) ?? `/blog/${currentPost.id}`}`
                 }}
             />
 

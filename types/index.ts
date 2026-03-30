@@ -123,6 +123,7 @@ export interface ContentItem {
   initialPath?: string; // For File Manager
   postId?: string; // For Blog
   view?: string; // For Blog
+  nodeId?: number; // For ConspiracyMap (timeline) deep links
 }
 
 // --- Window Definition ---
@@ -144,10 +145,13 @@ export interface WindowDef {
   isMinimized: boolean;
   isMaximized: boolean; // New: Fullscreen support
   workspace: number;
-  
+
   // Navigation State
   history: WindowHistoryItem[];
   historyIndex: number;
+
+  /** Sub-path for deep linking (e.g. post id '42' for /blog/42) */
+  currentPath?: string;
 }
 
 // --- Menu Types ---

@@ -1,18 +1,30 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { AnimatePresence, useMotionValue, MotionValue } from 'framer-motion';
 import { Layout, Globe, Plus } from 'lucide-react';
 import { useNodes, useConnections } from '../timeline/hooks/use-timeline';
 import { useOSStore } from '../os/stores/os-store';
+import { useWindowStore } from '../os/stores/window-store';
 import { RetroButton } from '../../components/ui/retro-ui';
 import { YEARS } from './conspiracy-map/constants';
 import { CaseFile } from './conspiracy-map/components/CaseFile';
 import { BoardView } from './conspiracy-map/components/BoardView';
 import { SatelliteView } from './conspiracy-map/components/SatelliteView';
+import type { WindowDef, ContentItem } from '@/types';
 
-export const ConspiracyMap: React.FC = () => {
+interface ConspiracyMapProps {
+    win: WindowDef;
+    contentItem: ContentItem;
+}
+
+export const ConspiracyMap: React.FC<ConspiracyMapProps> = ({ win, contentItem }) => {
     const { spawnWindow } = useOSStore();
     const [selectedYear, setSelectedYear] = useState('All');
-    const [activeNodeId, setActiveNodeId] = useState<number | null>(null);
+    // Initialise from deep-link nodeId (passed via contentItem or win.currentPath)
+    const [activeNodeId, setActiveNodeId] = useState<number | null>(() => {
+        if (contentItem.nodeId != null) return contentItem.nodeId;
+        const p = win.currentPath ? parseInt(win.currentPath, 10) : NaN;
+        return isNaN(p) ? null : p;
+    });
     const [viewMode, setViewMode] = useState<'BOARD' | 'SATELLITE'>('BOARD');
     const canvasX = useMotionValue(0);
     const canvasY = useMotionValue(0);
@@ -23,6 +35,15 @@ export const ConspiracyMap: React.FC = () => {
     const safeNodes = nodes || [];
     const safeConnections = connections || [];
     const nodePositions = useRef<Map<number, { x: MotionValue<number>, y: MotionValue<number> }>>(new Map()).current;
+
+    // Sync activeNodeId → win.currentPath so URL routing picks it up
+    useEffect(() => {
+        const newPath = activeNodeId !== null ? String(activeNodeId) : undefined;
+        useWindowStore.getState().updateWindow(win.id, { currentPath: newPath });
+        return () => {
+            useWindowStore.getState().updateWindow(win.id, { currentPath: undefined });
+        };
+    }, [activeNodeId, win.id]);
 
     useMemo(() => {
         if (!nodes) return;

@@ -8,6 +8,8 @@ import { BlogSettings } from './blog/BlogSettings';
 import { ReviewPage } from './blog/ReviewPage';
 import { BLOG_POSTS } from './blog/data';
 import type { BlogPost } from './blog/utils';
+import { blogDtoToPost, DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST } from './blog/utils';
+import { useBlogSearch } from '@/services';
 import { WindowDef, ContentItem } from '../../types';
 
 interface BlogNewsProps {
@@ -23,25 +25,38 @@ interface BlogContentItem extends ContentItem {
 
 type ViewState = 'HOME' | 'ARCHIVE' | 'EDITOR' | 'READ' | 'SETTINGS' | 'REVIEW';
 
-export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
+export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
     const item = contentItem as BlogContentItem;
     
     const [view, setView] = useState<ViewState>('HOME');
     const [activePost, setActivePost] = useState<BlogPost | null>(null);
     const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
 
+    // Fetch API posts (needed for deep link resolution)
+    const { data: blogsData } = useBlogSearch(DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST);
+
     // Deep Linking Handler
     useEffect(() => {
-        if (item.postId) {
-            const post = BLOG_POSTS.find(p => p.id === item.postId);
-            if (post) {
-                setActivePost(post);
-                setView('READ');
-            }
-        } else if (item.view) {
-            setView(item.view);
+        if (!item.postId) {
+            if (item.view) setView(item.view);
+            return;
         }
-    }, [item.postId, item.view]);
+        // Try mock data first (instant), then API data
+        const mockPost = BLOG_POSTS.find(p => p.id === item.postId);
+        if (mockPost) {
+            setActivePost(mockPost);
+            setView('READ');
+            return;
+        }
+        // Look up in API data (may be delayed until blogsData loads)
+        const apiPost = blogsData?.rows?.map(blogDtoToPost).find(
+            p => p.id === item.postId || p.uuid === item.postId
+        );
+        if (apiPost) {
+            setActivePost(apiPost);
+            setView('READ');
+        }
+    }, [item.postId, item.view, blogsData]);
 
     const handleEditPost = (post: BlogPost) => {
         setEditingPost(post);
@@ -100,7 +115,8 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ contentItem }) => {
         return (
             <BlogDetail 
                 post={activePost} 
-                onBack={() => setView('ARCHIVE')} 
+                onBack={() => setView('ARCHIVE')}
+                winId={win.id}
             />
         );
     }

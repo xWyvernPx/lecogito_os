@@ -15,6 +15,7 @@ import { useThemeManager } from './features/system/components/ThemeManager';
 import { WindowDrawer } from './features/os/components/WindowDrawer';
 import { CommandPalette } from './features/os/components/CommandPalette';
 import { ShortcutsSheet } from './features/os/components/ShortcutsSheet';
+import { useWindowUrl } from './features/os/hooks/use-window-url';
 
 export function App() {
   const { 
@@ -42,6 +43,7 @@ export function App() {
   } = useOSStore();
 
   useThemeManager();
+  useWindowUrl(spawnWindow);
 
   const handleBackgroundClick = (e: React.MouseEvent) => {
     setActiveMenu(null);

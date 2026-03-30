@@ -1,6 +1,15 @@
 /**
  * Timeline data hooks — facade that selects mock or real API layer.
- * Currently no real API exists for timeline, so mock is always used.
- * When a real API is added, create services/hooks/use-timeline.ts and wire it here.
+ *
+ * Uses the real API (LifeEventApi) by default.
+ * Falls back to mock data when VITE_USE_MOCK_API=true.
  */
-export { useNodes, useConnections, useCreateNode } from './use-timeline-mock';
+import { USE_MOCK_API } from '@/lib/env';
+import * as mock from './use-timeline-mock';
+import * as real from './use-timeline-real';
+
+const impl = USE_MOCK_API ? mock : real;
+
+export const useNodes = impl.useNodes;
+export const useConnections = impl.useConnections;
+export const useCreateNode = impl.useCreateNode;
