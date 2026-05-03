@@ -19,7 +19,7 @@ export interface UserProfile {
 }
 
 // --- Icons ---
-export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser' | 'kanban';
+export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser' | 'kanban' | string;
 
 export interface DesktopIconDef {
   id: string;
@@ -62,7 +62,7 @@ export interface CalendarEvent {
 }
 
 // --- Window Content Types ---
-export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser' | 'app-creator' | 'kanban-board';
+export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'project-editor' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser' | 'app-creator' | 'kanban-board';
 
 export interface TableHeader {
   text: string;
@@ -120,6 +120,7 @@ export interface ContentItem {
   height?: number | string; // For Spacer or Image height
   alt?: string;
   projectId?: number; // For Project Detail
+  editProjectId?: number; // For Project Editor (edit mode)
   initialPath?: string; // For File Manager
   postId?: string; // For Blog
   view?: string; // For Blog

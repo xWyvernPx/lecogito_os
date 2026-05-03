@@ -36,6 +36,11 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     hideToolbar: true,
     noPadding: true
   },
+  'project-editor': {
+    component: loadApp(() => import('./ProjectEditor'), 'ProjectEditor'),
+    hideToolbar: true,
+    noPadding: true
+  },
   'widget-selector': {
     component: loadApp(() => import('./WidgetSelector'), 'WidgetSelector'),
   },

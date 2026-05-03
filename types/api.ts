@@ -109,6 +109,7 @@ export interface CommentDto {
 export interface ProjectDto {
   id: number;
   name: string;
+  slug: string;
   description: string;
   detail: string;
   thumbnailUrl: string;

@@ -66,7 +66,10 @@ export const useProjectDetailLogic = (win: WindowDef, projectId?: number) => {
     const headings = blocks.filter(b => b.type === 'heading' && (b.props.level === 1 || b.props.level === 2));
 
     const handleBackToGallery = () => {
-        spawnWindow('projects');
+        navigateWindow(win.id, {
+            title: 'PROJECTS.MDX',
+            content: [{ type: 'project-list' }],
+        });
     };
 
     const handleNavigateSibling = (id: number, name: string) => {

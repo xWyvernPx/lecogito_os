@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
 import {
     useBlogSearch,
@@ -10,14 +10,9 @@ import {
     type BlogDto,
 } from '@/services';
 import type { BlogPost } from '../utils';
-import { useCreateBatchPresignUpload } from '@/services/hooks/use-storage';
-import { getPublicUrl } from '@/lib/env';
 import { DEFAULT_SEARCH_REQUEST } from '../utils';
 import { BlogContentFacade } from '../blog-content-facade';
-import { useCreateBlockNote } from '@blocknote/react';
-import { BlockNoteSchema, defaultStyleSpecs, defaultBlockSpecs } from '@blocknote/core';
-import { ReactCalloutBlock } from '../blocks/Callout/block';
-import type { BlockNoteEditor } from '@blocknote/core';
+import { useEntityEditor } from '@/components/editor/use-entity-editor';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -53,7 +48,6 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     const { data: postsData } = useBlogSearch({}, DEFAULT_SEARCH_REQUEST);
     const { mutateAsync: createBlogAsync } = useCreateBlog();
     const { mutateAsync: updateBlogAsync } = useUpdateBlog();
-    const { mutateAsync: getBatchPresignedUrls } = useCreateBatchPresignUpload();
 
     const categories = useMemo(
         () => categoriesData?.rows?.map(cat => cat.name) || [],
@@ -66,54 +60,19 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     );
     const posts = useMemo(() => postsData?.rows || [], [postsData]);
 
+    // ── Entity editor (uploads, blocknote, cover, title) ────────────────
+    const entity = useEntityEditor({
+        uploadPath: 'blogs/',
+        initialTitle: editPost?.title,
+        initialThumbnail: editPost?.thumbnail,
+    });
+
     // ── Form state ──────────────────────────────────────────────────────
-    const [title, setTitle] = useState(editPost?.title ?? '');
     const [category, setCategory] = useState(editPost?.category ?? '');
     const [serieId, setSerieId] = useState(editPost?.serieId ?? '');
-    // markdown is derived from the editor (display/preview only); content is stored as BLOCK JSON
+    // markdown is derived from the editor (display/preview only)
     const [markdown, setMarkdown] = useState('');
-    const [thumbnail, setThumbnail] = useState<string | null>(editPost?.thumbnail ?? null);
     const [showPreview, setShowPreview] = useState(true);
-    const [isUploading, setIsUploading] = useState(false);
-    const blocknote = useCreateBlockNote(
-        {
-            schema: BlockNoteSchema.create({
-                blockSpecs: {
-                    ...defaultBlockSpecs,
-                    callout: ReactCalloutBlock(),
-                },
-                styleSpecs: defaultStyleSpecs,
-            }),
-            uploadFile: async (file: File) => {
-                const nameParts = file.name.split('.');
-                const extension = nameParts.pop() || '';
-                const response = await getBatchPresignedUrls({
-                    files: [
-                        {
-                            name: nameParts.join('.') || file.name,
-                            extension,
-                            contentType: file.type,
-                            size: file.size,
-                        },
-                    ],
-                    path: 'blogs/',
-                });
-                const dto = response.data[0];
-                await fetch(dto.url, {
-                    method: 'PUT',
-                    body: file,
-                    headers: {
-                        'Content-Type': file.type,
-                        'x-amz-tagging': dto.tags,
-                    },
-                });
-                return getPublicUrl(dto.url, dto.key);
-            },
-        },
-        []
-    );
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const mediaInputRef = useRef<HTMLInputElement>(null);
 
     // ── Suggestion state ────────────────────────────────────────────────
     const [suggestion, setSuggestion] = useState<SuggestionState>(EMPTY_SUGGESTION);
@@ -123,12 +82,11 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     const [showTableTool, setShowTableTool] = useState(false);
     const [tableConfig, setTableConfig] = useState({ rows: 3, cols: 3 });
 
-    // ── Drag state ──────────────────────────────────────────────────────
-    const [isDragging, setIsDragging] = useState(false);
     // Callout state
     const [calloutType, setCalloutType] = useState<
         'note' | 'abstract' | 'info' | 'tip' | 'success' | 'question' | 'warning' | 'failure' | 'danger' | 'bug' | 'example' | 'quote'
     >('note');
+
     // Set default category when categories load (only if not pre-filled from editPost)
     useEffect(() => {
         if (categories.length > 0 && !category && !editPost) {
@@ -137,15 +95,15 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     }, [categories, category, editPost]);
 
     useEffect(() => {
-        if (!blocknote) return;
+        if (!entity.blocknote) return;
 
         // Hydrate editor from editPost content (supports BLOCK JSON and legacy Markdown)
         if (editPost?.content) {
-            BlogContentFacade.hydrate(blocknote, editPost.content, editPost.contentType);
+            BlogContentFacade.hydrate(entity.blocknote, editPost.content, editPost.contentType);
         }
 
         // Keep markdown in sync for the preview pane
-        const unsubscribe = blocknote.onChange(editor => {
+        const unsubscribe = entity.blocknote.onChange(editor => {
             setMarkdown(BlogContentFacade.toMarkdown(editor));
         });
 
@@ -153,131 +111,9 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
             unsubscribe();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [blocknote]);
+    }, [entity.blocknote]);
 
     // ── Helpers ─────────────────────────────────────────────────────────
-
-    const uploadThumbnail = useCallback(
-        async (file: File) => {
-            setIsUploading(true);
-            const temporaryPreview = URL.createObjectURL(file);
-            setThumbnail(temporaryPreview);
-
-            try {
-                const fileInfo = {
-                    name: file.name.replace(/\.[^/.]+$/, ''),
-                    extension: file.name.split('.').pop() || '',
-                    contentType: file.type,
-                    size: file.size,
-                };
-
-                const response = await getBatchPresignedUrls({ files: [fileInfo], path: 'blogs/' });
-                const dto = response.data[0];
-
-                await fetch(dto.url, {
-                    method: 'PUT',
-                    body: file,
-                    headers: {
-                        'Content-Type': file.type,
-                        'x-amz-tagging': dto.tags,
-                    },
-                });
-
-                const publicUrl = getPublicUrl(dto.url, dto.key);
-                setThumbnail(publicUrl);
-                return publicUrl;
-            } catch (error) {
-                toast.error('Failed to upload cover image. Please try again.');
-                setThumbnail(null);
-                throw error;
-            } finally {
-                setIsUploading(false);
-                setTimeout(() => URL.revokeObjectURL(temporaryPreview), 1000);
-            }
-        },
-        [getBatchPresignedUrls]
-    );
-
-    const uploadMediaFiles = useCallback(
-        async (files: File[], path: string): Promise<Array<{ url: string; key: string }>> => {
-            if (files.length === 0) return [];
-
-            const fileInfos = files.map(file => {
-                const nameParts = file.name.split('.');
-                const extension = nameParts.pop() || '';
-                return {
-                    name: nameParts.join('.') || file.name,
-                    extension,
-                    contentType: file.type,
-                    size: file.size,
-                };
-            });
-
-            const presignResponse = await getBatchPresignedUrls({ files: fileInfos, path });
-            const presignedDtos = presignResponse.data;
-
-            await Promise.all(
-                presignedDtos.map((dto, idx) =>
-                    fetch(dto.url, {
-                        method: 'PUT',
-                        body: files[idx],
-                        headers: {
-                            'Content-Type': files[idx].type,
-                            'x-amz-tagging': dto.tags,
-                        },
-                    })
-                )
-            );
-
-            return presignedDtos.map(dto => ({ url: getPublicUrl(dto.url, dto.key), key: dto.key }));
-        },
-        [getBatchPresignedUrls]
-    );
-
-    const handleMediaSelect = useCallback(
-        async (e: React.ChangeEvent<HTMLInputElement>) => {
-            const fileList = e.target.files;
-            if (!fileList || fileList.length === 0) return;
-
-            const files = Array.from(fileList);
-            setIsUploading(true);
-            try {
-                const uploaded = await uploadMediaFiles(files, 'blogs/');
-
-                if (blocknote) {
-                    const referenceBlock = blocknote.getTextCursorPosition().block;
-                    const blocks = uploaded.map((item, index) => {
-                        const file = files[index];
-                        if (file.type.startsWith('image/')) {
-                            return {
-                                type: 'image' as const,
-                                props: { url: item.url, name: file.name, caption: '' },
-                            };
-                        } else if (file.type.startsWith('video/')) {
-                            return {
-                                type: 'video' as const,
-                                props: { url: item.url, name: file.name, caption: '' },
-                            };
-                        } else {
-                            return {
-                                type: 'file' as const,
-                                props: { url: item.url, name: file.name, caption: '' },
-                            };
-                        }
-                    });
-                    blocknote.insertBlocks(blocks, referenceBlock, 'after');
-                }
-            } catch (error) {
-                toast.error('Failed to upload media files. Please try again.');
-            } finally {
-                setIsUploading(false);
-                if (e.target) {
-                    e.target.value = '';
-                }
-            }
-        },
-        [blocknote, uploadMediaFiles]
-    );
 
     const getFilteredItems = (): string[] => {
         if (suggestion.type === 'mention') {
@@ -299,14 +135,14 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
 
     const handleInput = (text: string) => {
         setMarkdown(text);
-        if (blocknote) {
-            blocknote.pasteMarkdown(text);
+        if (entity.blocknote) {
+            entity.blocknote.pasteMarkdown(text);
         }
         setSuggestion(EMPTY_SUGGESTION);
     };
 
     const insertItem = (item: string, type: SuggestionType) => {
-        if (!blocknote) return;
+        if (!entity.blocknote) return;
 
         let insertion = '';
 
@@ -321,7 +157,7 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         setMarkdown(newText);
         setSuggestion(EMPTY_SUGGESTION);
 
-        blocknote.pasteMarkdown(newText);
+        entity.blocknote.pasteMarkdown(newText);
     };
 
     const handleKeyDown = (_e: React.KeyboardEvent) => {
@@ -329,24 +165,21 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     };
 
     const insertText = (before: string, after: string = '') => {
-        if (!blocknote) return;
+        if (!entity.blocknote) return;
 
-        // Ensure editor has focus before inserting – clicking a toolbar button
-        // steals focus from the editor, which prevents pasteText from landing at
-        // the cursor position and prevents SuggestionMenuController from opening.
-        blocknote.focus();
+        entity.blocknote.focus();
 
         const snippet = `${before}${after}`;
         if (snippet) {
-            blocknote.pasteText(snippet);
+            entity.blocknote.pasteText(snippet);
         }
     };
 
     const insertCallout = (type = calloutType) => {
-        if (!blocknote) return;
+        if (!entity.blocknote) return;
 
-        const currentBlock = blocknote.getTextCursorPosition().block;
-        const insertedBlocks = blocknote.insertBlocks(
+        const currentBlock = entity.blocknote.getTextCursorPosition().block;
+        const insertedBlocks = entity.blocknote.insertBlocks(
             [
                 {
                     type: 'callout',
@@ -361,12 +194,12 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         );
 
         if (insertedBlocks && insertedBlocks.length > 0) {
-            blocknote.setTextCursorPosition(insertedBlocks[0]);
+            entity.blocknote.setTextCursorPosition(insertedBlocks[0]);
         }
     };
 
     const insertTable = () => {
-        if (!blocknote) return;
+        if (!entity.blocknote) return;
 
         let headerRow = '|';
         let dividerRow = '|';
@@ -385,62 +218,23 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         }
 
         const tableMarkdown = `\n${headerRow}\n${dividerRow}${bodyRows}\n\n`;
-        blocknote.pasteMarkdown(tableMarkdown);
+        entity.blocknote.pasteMarkdown(tableMarkdown);
         setShowTableTool(false);
-    };
-
-    // ── Image handling ──────────────────────────────────────────────────
-
-    const handleThumbnailSelect = async (
-        e: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        if (e.target.files?.[0]) {
-            const file = e.target.files[0];
-            if (file.type.startsWith('image/')) {
-                await uploadThumbnail(file);
-            } else {
-                toast.warning('Please select an image file.');
-            }
-        }
-        e.target.value = '';
-    };
-
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-    };
-
-    const handleDragLeave = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(false);
-    };
-
-    const handleDrop = async (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(false);
-        if (e.dataTransfer.files?.[0]) {
-            const file = e.dataTransfer.files[0];
-            if (file.type.startsWith('image/')) {
-                await uploadThumbnail(file);
-            } else {
-                toast.warning('Please drop an image file.');
-            }
-        }
     };
 
     // ── Save ────────────────────────────────────────────────────────────
 
     const handleSave = async (status: 'published' | 'draft') => {
-        if (isUploading) {
+        if (entity.isUploading) {
             toast.warning('Image upload in progress', {
                 description: 'Please wait for cover image upload to finish before saving.',
             });
             return;
         }
 
-        const serialisedContent = blocknote ? BlogContentFacade.serialize(blocknote) : '';
+        const serialisedContent = entity.blocknote ? BlogContentFacade.serialize(entity.blocknote) : '';
 
-        if (!title.trim() || !markdown.trim()) {
+        if (!entity.title.trim() || !markdown.trim()) {
             toast.warning('The scroll is empty! The ravens refuse to carry it.');
             return;
         }
@@ -453,7 +247,7 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         );
 
         const newBlog: Partial<BlogDto> = {
-            title,
+            title: entity.title,
             description: BlogContentFacade.toExcerpt(serialisedContent, BlogContentFacade.WRITE_FORMAT),
             content: serialisedContent,
             contentType: BlogContentFacade.WRITE_FORMAT,
@@ -461,7 +255,7 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
             published: status === 'published',
             category: selectedCategory,
             serie: selectedSerie || undefined,
-            thumbnailUrl: thumbnail || undefined,
+            thumbnailUrl: entity.thumbnail || undefined,
         };
 
         try {
@@ -484,9 +278,10 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     const filteredItems = getFilteredItems();
 
     return {
-        // Form state
-        title,
-        setTitle,
+        // Entity editor (uploads, blocknote, cover, title)
+        ...entity,
+
+        // Blog-specific form state
         category,
         setCategory,
         serieId,
@@ -494,13 +289,6 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         markdown,
         showPreview,
         setShowPreview,
-        thumbnail,
-        setThumbnail,
-        blocknote,
-        fileInputRef,
-        mediaInputRef,
-        isDragging,
-        isUploading,
 
         // Suggestion state
         suggestion,
@@ -530,10 +318,5 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         setCalloutType,
         insertItem,
         handleSave,
-        handleThumbnailSelect,
-        handleMediaSelect,
-        handleDragOver,
-        handleDragLeave,
-        handleDrop,
     };
 }
