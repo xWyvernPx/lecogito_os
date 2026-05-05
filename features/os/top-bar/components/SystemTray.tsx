@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Wifi, Volume2, Battery, Settings, Power, User, Coffee, MessageSquare, Layers, Globe, Keyboard } from 'lucide-react';
 import { MenuDropdown, MenuItem, MenuDivider, Bluetooth } from '@/features/os/top-bar/components/MenuPrimitives';
 import { useTranslation } from '@/features/os/hooks/use-translation';
+import { useAudioVolume } from '@/features/os/hooks/use-audio-volume';
 import { WindowDef, UserProfile, Language } from '@/types';
 
 interface SystemTrayProps {
@@ -32,12 +33,21 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
   toggleShortcuts, shutdownSystem,
 }) => {
   const { t } = useTranslation();
+  const { globalVolume, setGlobalVolume } = useAudioVolume();
 
   // Caffeine Color Logic
   const getCaffeineColor = () => {
       if (caffeineLevel > 60) return 'text-os-muted';
       if (caffeineLevel > 30) return 'text-orange-500';
       return 'text-red-500 animate-pulse';
+  };
+
+  // Handle volume slider click
+  const handleVolumeChange = (e: React.MouseEvent<HTMLDivElement>) => {
+    const slider = e.currentTarget;
+    const rect = slider.getBoundingClientRect();
+    const percent = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    setGlobalVolume(Math.round(percent));
   };
 
   return (
@@ -168,10 +178,16 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
                      <div className="mb-2">
                          <div className="flex justify-between text-[10px] font-bold mb-1 text-os-text">
                              <span>{t('system.volume')}</span>
-                             <span>75%</span>
+                             <span>{globalVolume}%</span>
                          </div>
-                         <div className="h-2 w-full bg-os-bg border border-os-border relative">
-                             <div className="absolute top-0 left-0 h-full w-3/4 bg-os-accent" />
+                         <div 
+                           className="h-2 w-full bg-os-bg border border-os-border relative cursor-pointer hover:bg-os-window transition-colors"
+                           onClick={handleVolumeChange}
+                         >
+                             <div 
+                               className="absolute top-0 left-0 h-full bg-os-accent transition-all"
+                               style={{ width: `${globalVolume}%` }}
+                             />
                          </div>
                      </div>
                  </div>

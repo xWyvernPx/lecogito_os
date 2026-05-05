@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Play, Pause, SkipForward, SkipBack, Volume2, VolumeX, Radio, Disc } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAudioVolume } from '@/features/os/hooks/use-audio-volume';
 
 const TRACKS = [
     { title: 'Lofi Study', artist: 'Chillhop', src: 'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112762.mp3' },
@@ -16,17 +17,19 @@ export const MusicPlayerWidget: React.FC = () => {
     const [duration, setDuration] = useState(0);
     const [isMuted, setIsMuted] = useState(false);
     const audioRef = useRef<HTMLAudioElement>(null);
+    const { globalVolume } = useAudioVolume();
 
     const currentTrack = TRACKS[trackIndex];
 
     useEffect(() => {
         if (audioRef.current) {
-            audioRef.current.volume = 0.5;
+            // Apply global volume as master, respecting mute state
+            audioRef.current.volume = isMuted ? 0 : globalVolume / 100;
             if (isPlaying) {
                 audioRef.current.play().catch(e => console.log("Autoplay blocked:", e));
             }
         }
-    }, [trackIndex, isPlaying]);
+    }, [trackIndex, isPlaying, globalVolume, isMuted]);
 
     const togglePlay = () => {
         if (!audioRef.current) return;

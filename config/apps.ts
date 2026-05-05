@@ -158,7 +158,7 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
       
       // Bio
       { type: 'h2', text: 'CHARACTER BIO' },
-      { type: 'p', text: "A biological machine that converts caffeine and pizza into clean (mostly) code. Specializes in building digital castles in the cloud and fighting distributed system dragons." },
+      { type: 'p', text: "A biological machine that converts caffeine and banh-mi into clean (mostly) code. Specializes in building digital castles in the cloud and fighting distributed system dragons." },
       { type: 'p', text: "Current Status: Buffing infrastructure at Netcompany. Weakness: Merge conflicts." },
       
       // Stats Section

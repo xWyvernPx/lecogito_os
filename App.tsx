@@ -16,6 +16,7 @@ import { WindowDrawer } from './features/os/components/WindowDrawer';
 import { CommandPalette } from './features/os/components/CommandPalette';
 import { ShortcutsSheet } from './features/os/components/ShortcutsSheet';
 import { useWindowUrl } from './features/os/hooks/use-window-url';
+import { BackgroundASMR } from './components/audio/BackgroundASMR';
 
 export function App() {
   const { 
@@ -130,6 +131,9 @@ export function App() {
       onClick={handleBackgroundClick}
       onContextMenu={handleBackgroundContextMenu}
     >
+      {/* Background ASMR Player */}
+      <BackgroundASMR />
+      
       <div className="absolute inset-0 transition-all duration-700" style={bgStyle}>
           <Wallpaper />
           <WidgetLayer />
