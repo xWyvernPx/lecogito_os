@@ -33,6 +33,12 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
           { type: 'kanban-board' }
       ]
   },
+  'cursor-picker': {
+      title: 'CURSOR_CFG.SYS',
+      content: [
+          { type: 'cursor-picker' }
+      ]
+  },
   'display-settings': {
     title: 'DISPLAY_CFG.SYS',
     content: [
@@ -159,7 +165,7 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
       // Bio
       { type: 'h2', text: 'CHARACTER BIO' },
       { type: 'p', text: "A biological machine that converts caffeine and banh-mi into clean (mostly) code. Specializes in building digital castles in the cloud and fighting distributed system dragons." },
-      { type: 'p', text: "Current Status: Buffing infrastructure at Netcompany. Weakness: Merge conflicts." },
+      { type: 'p', text: "Current Status: Drawing architecture and buffing infrastructure at Netcompany. Weakness: Merge conflicts." },
       
       // Stats Section
       { type: 'spacer', height: 10 },
@@ -203,7 +209,7 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
               period: '2021 - 2023',
               status: 'completed',
               description: 'Successfully completed the "Monolith Migration" raid. Unlocked the "Microservices" achievement by dismantling the legacy beast. Crafted internal tools that buffed team efficiency by +50%.',
-              tags: ['Java', 'Microservices', 'Redis', 'Docker'],
+              tags: ['Java', 'React', 'CodeIgniter4', 'Microservices', 'Elastic Search', 'Kubernetes'],
               image: 'https://images.unsplash.com/photo-1605379399642-870262d3d051?q=80&w=1000&auto=format&fit=crop' // Server room
             }
         ]

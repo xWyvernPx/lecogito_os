@@ -108,6 +108,11 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
       component: loadApp(() => import('./KanbanBoard'), 'KanbanBoard'),
       hideToolbar: true,
       noPadding: true
+  },
+  'cursor-picker': {
+      component: loadApp(() => import('./CursorPicker'), 'CursorPicker'),
+      hideToolbar: true,
+      noPadding: true
   }
 };
 

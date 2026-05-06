@@ -17,6 +17,10 @@ import { CommandPalette } from './features/os/components/CommandPalette';
 import { ShortcutsSheet } from './features/os/components/ShortcutsSheet';
 import { useWindowUrl } from './features/os/hooks/use-window-url';
 import { BackgroundASMR } from './components/audio/BackgroundASMR';
+import { useCursorEffect } from './features/os/hooks/use-cursor-effect';
+import { CursorTrail } from './features/os/components/effects/CursorTrail';
+import { ClickRipple } from './features/os/components/effects/ClickRipple';
+import { IdleAnimation } from './features/os/components/effects/IdleAnimation';
 
 export function App() {
   const { 
@@ -45,6 +49,7 @@ export function App() {
 
   useThemeManager();
   useWindowUrl(spawnWindow);
+  useCursorEffect();
 
   const handleBackgroundClick = (e: React.MouseEvent) => {
     setActiveMenu(null);
@@ -181,6 +186,9 @@ export function App() {
             <WindowDrawer />
             <CommandPalette />
             <ShortcutsSheet />
+            <CursorTrail />
+            <ClickRipple />
+            <IdleAnimation />
             
             <div 
                 className="pointer-events-none fixed inset-0 z-[9998] bg-black transition-opacity duration-1000"
