@@ -1,0 +1,36 @@
+trigger:
+  - main
+
+pool:
+  name: 'Homelab-agent'
+
+variables:
+  - group: cloudflare-creds
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '20.x'
+    displayName: 'Install Node.js'
+
+  - script: |
+      corepack enable
+      corepack prepare pnpm@latest --activate
+    displayName: 'Enable pnpm'
+
+  - script: |
+      pnpm install
+    displayName: 'Install Dependencies'
+
+  - script: |
+      # Inject the production API base path
+      export VITE_API_URL="/api/v1"
+      pnpm run build
+    displayName: 'Build Project'
+
+  - script: |
+      npx wrangler pages deploy ./dist --project-name=$(CLOUDFLARE_PROJECT_NAME) --branch=main
+    displayName: 'Deploy to Cloudflare'
+    env:
+      CLOUDFLARE_API_TOKEN: $(CLOUDFLARE_API_TOKEN)
+      CLOUDFLARE_ACCOUNT_ID: $(CLOUDFLARE_ACCOUNT_ID)
