@@ -7,7 +7,6 @@ pool:
 
 variables:
   - group: cloudflare-creds
-  - pnpm_store_path: $(Pipeline.Workspace)/.pnpm-store
 
 steps:
   - task: NodeTool@0
