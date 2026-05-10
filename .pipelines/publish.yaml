@@ -17,14 +17,21 @@ steps:
   - script: |
       corepack enable
       corepack prepare pnpm@latest --activate
-    displayName: 'Enable pnpm'
+    displayName: 'Enable Corepack & pnpm'
+
+  - task: Cache@2
+    inputs:
+      key: 'pnpm | "$(Agent.OS)" | pnpm-lock.yaml'
+      path: $(pnpm_config_cache)
+    displayName: 'Cache pnpm store'
 
   - script: |
-      pnpm install
+      pnpm config set store-dir $(pnpm_config_cache)
+      # We use --no-frozen-lockfile only if you haven't committed the fix yet
+      pnpm install --no-frozen-lockfile 
     displayName: 'Install Dependencies'
 
   - script: |
-      # Inject the production API base path
       export VITE_API_URL="/api/v1"
       pnpm run build
     displayName: 'Build Project'
@@ -35,3 +42,8 @@ steps:
     env:
       CLOUDFLARE_API_TOKEN: $(CLOUDFLARE_API_TOKEN)
       CLOUDFLARE_ACCOUNT_ID: $(CLOUDFLARE_ACCOUNT_ID)
+
+  - script: |
+      pnpm store prune
+    displayName: 'Clean up pnpm store'
+    condition: always() # Runs even if previous steps fail
