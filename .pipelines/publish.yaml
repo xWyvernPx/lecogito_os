@@ -7,6 +7,7 @@ pool:
 
 variables:
   - group: cloudflare-creds
+  - pnpm_store_path: $(Pipeline.Workspace)/.pnpm-store
 
 steps:
   - task: NodeTool@0
@@ -28,7 +29,7 @@ steps:
   - script: |
       pnpm config set store-dir $(pnpm_config_cache)
       # We use --no-frozen-lockfile only if you haven't committed the fix yet
-      pnpm install --no-frozen-lockfile 
+      pnpm install --no-frozen-lockfile
     displayName: 'Install Dependencies'
 
   - script: |
