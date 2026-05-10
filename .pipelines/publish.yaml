@@ -19,12 +19,6 @@ steps:
       corepack prepare pnpm@latest --activate
     displayName: 'Enable Corepack & pnpm'
 
-  - task: Cache@2
-    inputs:
-      key: 'pnpm | "$(Agent.OS)" | pnpm-lock.yaml'
-      path: $(pnpm_store_path)
-    displayName: 'Cache pnpm store'
-
   - script: |
       pnpm config set store-dir $(pnpm_store_path)
       # Use --recursive to ensure all sub-folders are installed
