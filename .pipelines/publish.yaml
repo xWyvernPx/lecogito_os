@@ -47,4 +47,4 @@ steps:
   - script: |
       pnpm store prune
     displayName: 'Clean up pnpm store'
-    condition: always() # Runs even if previous steps fail
+    condition: always()
