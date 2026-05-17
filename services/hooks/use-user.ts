@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserApi } from '../api/user.api';
-import type { SearchRequest } from '@/types/api';
+import type { SearchRequest, UpdateProfileRequest } from '@/types/api';
 
 // Query Keys
 export const userKeys = {
@@ -31,5 +31,17 @@ export const useRegisterNotification = (email: string, enabled = true) => {
     queryKey: [...userKeys.all, 'register-notification', email],
     queryFn: () => UserApi.registerNotification(email),
     enabled,
+  });
+};
+
+export const useUpdateProfile = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: UpdateProfileRequest) => UserApi.updateProfile(request),
+    onSuccess: () => {
+      // Invalidate auth me query to refresh user data
+      queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+    },
   });
 };

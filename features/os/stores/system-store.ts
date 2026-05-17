@@ -28,6 +28,8 @@ export interface SystemActions {
     completeBoot: () => void;
     shutdownSystem: () => void;
     rebootSystem: () => void;
+    sleepSystem: () => void;
+    wakeSystem: () => void;
     setWorkspace: (id: number) => void;
     setTheme: (theme: Theme) => void;
     setLanguage: (lang: Language) => void;
@@ -75,6 +77,10 @@ export const useSystemStore = create<SystemStore>()(
 
             rebootSystem: () =>
                 set({ systemState: 'booting', caffeineLevel: 100 }),
+
+            sleepSystem: () => set({ systemState: 'sleep' }),
+
+            wakeSystem: () => set({ systemState: 'running' }),
 
             setWorkspace: (id) => set({ currentWorkspace: id }),
             setTheme: (theme) => set({ theme }),

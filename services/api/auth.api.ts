@@ -6,6 +6,7 @@ import type {
   UserDto,
   ManualAuth,
   GoogleFormAuthWebhookRequest,
+  SocialAuthRequest,
   AuthVerificationRequest,
   LoginResponseDto,
   RefreshResponseDto,
@@ -15,6 +16,12 @@ export const AuthApi = {
   // POST /api/v1/auth/login - Login with email
   login: async (request: AuthRequest): Promise<ApiResponse<boolean>> => {
     const response = await apiClient.post<ApiResponse<boolean>>('/auth/login', request);
+    return response.data;
+  },
+
+  // POST /api/v1/auth/oauth/login - Exchange GitHub/Google provider result for an app session
+  socialLogin: async (request: SocialAuthRequest): Promise<ApiResponse<LoginResponseDto>> => {
+    const response = await apiClient.post<ApiResponse<LoginResponseDto>>('/auth/oauth/login', request);
     return response.data;
   },
 

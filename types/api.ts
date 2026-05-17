@@ -144,6 +144,21 @@ export interface AuthRequest {
   email: string;
 }
 
+export type SocialAuthProvider = 'github' | 'google';
+
+export interface SocialAuthRequest {
+  provider: SocialAuthProvider;
+  code?: string;
+  credential?: string;
+  codeVerifier?: string;
+  redirectUri?: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
+  avatarUrl?: string;
+}
+
 export interface AuthVerificationRequest {
   email: string;
   code: string;

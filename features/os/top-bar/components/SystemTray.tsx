@@ -1,8 +1,9 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wifi, Volume2, Battery, Settings, Power, User, Coffee, MessageSquare, Layers, Globe, Keyboard } from 'lucide-react';
+import { Wifi, Volume2, Battery, Settings, Power, User, Coffee, MessageSquare, Layers, Globe, Keyboard, Edit2 } from 'lucide-react';
 import { MenuDropdown, MenuItem, MenuDivider, Bluetooth } from '@/features/os/top-bar/components/MenuPrimitives';
+import { ProfileEditModal } from '@/features/os/top-bar/components/ProfileEditModal';
 import { useTranslation } from '@/features/os/hooks/use-translation';
 import { useAudioVolume } from '@/features/os/hooks/use-audio-volume';
 import { WindowDef, UserProfile, Language } from '@/types';
@@ -34,6 +35,7 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
 }) => {
   const { t } = useTranslation();
   const { globalVolume, setGlobalVolume } = useAudioVolume();
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Caffeine Color Logic
   const getCaffeineColor = () => {
@@ -144,14 +146,27 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
              <MenuDropdown align="right">
                  <div className="px-4 py-3">
                      <div className="flex justify-between items-center mb-4">
-                         <span className="text-xs font-bold text-os-muted">
-                            {currentUser ? currentUser.name : t('system.guest')}
-                         </span>
-                         {currentUser && (
-                            <div className="w-5 h-5 rounded-full overflow-hidden border border-os-border">
-                                <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
-                            </div>
-                         )}
+                         <div className="flex-1">
+                             <span className="text-xs font-bold text-os-muted">
+                                {currentUser ? currentUser.name : t('system.guest')}
+                             </span>
+                         </div>
+                         <div className="flex items-center gap-2">
+                             {currentUser && (
+                                <button
+                                    onClick={() => setIsProfileModalOpen(true)}
+                                    className="p-1 hover:bg-os-bg transition-colors"
+                                    title="Edit profile"
+                                >
+                                    <Edit2 size={14} className="text-os-muted" />
+                                </button>
+                             )}
+                             {currentUser && (
+                                <div className="w-5 h-5 rounded-full overflow-hidden border border-os-border">
+                                    <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                                </div>
+                             )}
+                         </div>
                      </div>
                      
                      {/* Toggles */}
@@ -227,6 +242,13 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
              </MenuDropdown>
          )}
        </AnimatePresence>
+
+       {/* Profile Edit Modal */}
+       <ProfileEditModal 
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+          currentUser={currentUser}
+       />
     </div>
   );
 };

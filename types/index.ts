@@ -5,7 +5,7 @@ export * from "./cursor"
 import { ReactNode } from 'react';
 
 // --- System State ---
-export type SystemState = 'booting' | 'login' | 'running' | 'shutdown';
+export type SystemState = 'booting' | 'login' | 'running' | 'shutdown' | 'sleep';
 export type Theme = 'bone' | 'night' | 'seraph' | 'gruvbox';
 export type Language = 'en' | 'vi'; // Added Language Type
 

@@ -4,6 +4,7 @@ import type {
   ApiListResponse,
   UserDto,
   SearchRequest,
+  UpdateProfileRequest,
 } from '@/types/api';
 
 export const UserApi = {
@@ -28,6 +29,12 @@ export const UserApi = {
     const response = await apiClient.get<string>('/user/register-notification', {
       params: { email },
     });
+    return response.data;
+  },
+
+  // PUT /api/v1/user/profile - Update user profile (fullName and avatarUrl)
+  updateProfile: async (request: UpdateProfileRequest): Promise<ApiResponse<UserDto>> => {
+    const response = await apiClient.put<ApiResponse<UserDto>>('/user/profile', request);
     return response.data;
   },
 };

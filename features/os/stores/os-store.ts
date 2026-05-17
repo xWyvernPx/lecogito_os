@@ -154,6 +154,8 @@ export function useOSStore() {
         completeBoot: systemStore.completeBoot,
         shutdownSystem: systemStore.shutdownSystem,
         rebootSystem: systemStore.rebootSystem,
+        sleepSystem: systemStore.sleepSystem,
+        wakeSystem: systemStore.wakeSystem,
         setWorkspace: systemStore.setWorkspace,
         setTheme: systemStore.setTheme,
         setLanguage: systemStore.setLanguage,

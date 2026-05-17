@@ -8,6 +8,7 @@ import { DesktopIcon } from './features/desktop/components/DesktopIcon';
 import { WindowFrame } from './features/window-manager/components/WindowFrame';
 import { BootScreen } from './features/system/components/BootScreen';
 import { ShutdownScreen } from './features/system/components/ShutdownScreen';
+import { SleepScreen } from './features/system/components/SleepScreen';
 import { LoginScreen } from './features/system/components/LoginScreen';
 import { ContextMenu } from './features/os/components/ContextMenu';
 import { WidgetLayer } from './features/desktop/components/WidgetLayer';
@@ -30,6 +31,7 @@ export function App() {
     bootSystem,
     completeBoot,
     rebootSystem,
+    wakeSystem,
     windows, 
     icons, 
     selectedIconId, 
@@ -52,6 +54,12 @@ export function App() {
   useCursorEffect();
 
   const handleBackgroundClick = (e: React.MouseEvent) => {
+    // Wake system from sleep on any click
+    if (systemState === 'sleep') {
+      wakeSystem();
+      return;
+    }
+    
     setActiveMenu(null);
     selectIcon(null);
     closeContextMenu();
@@ -115,6 +123,10 @@ export function App() {
 
   if (systemState === 'shutdown') {
     return <ShutdownScreen onRestart={rebootSystem} />;
+  }
+
+  if (systemState === 'sleep') {
+    return <SleepScreen />;
   }
 
   const isLogin = systemState === 'login';

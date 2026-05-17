@@ -5,7 +5,7 @@ import { useTranslation } from '@/features/os/hooks/use-translation';
 
 export const PowerBar: React.FC = () => {
     const { t } = useTranslation();
-    const { shutdownSystem, rebootSystem } = useOSStore();
+    const { shutdownSystem, rebootSystem, sleepSystem } = useOSStore();
 
     return (
         <div className="absolute bottom-8 flex items-center gap-4 z-10 text-white/60">
@@ -24,7 +24,7 @@ export const PowerBar: React.FC = () => {
 
                 <div className="w-px h-8 bg-white/10" />
 
-                <button className="flex flex-col items-center gap-1 hover:text-white transition-colors group">
+                <button onClick={sleepSystem} className="flex flex-col items-center gap-1 hover:text-white transition-colors group">
                     <Moon size={20} className="group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.5)] transition-all" />
                     <span className="text-[10px] font-medium tracking-wide">{t('menu.sleep')}</span>
                 </button>
