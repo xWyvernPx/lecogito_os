@@ -101,7 +101,6 @@ export const useLoginScreen = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [socialProvider, setSocialProvider] = useState<SocialAuthProvider | null>(null);
-    const [lastAuthProvider, setLastAuthProvider] = useState<UserProfile['provider'] | null>(null);
 
     // Email Flow State
     const [email, setEmail] = useState('');
@@ -111,21 +110,14 @@ export const useLoginScreen = () => {
     const socialPopupRef = useRef<Window | null>(null);
     const socialPollingRef = useRef<number | null>(null);
 
-    // Auto-login if authenticated
+    // Auto-login on page reload — handles the case where valid tokens are already stored
+    // but systemState is still 'login' (e.g. after a hard refresh).
+    // Active login flows (social + email) call login() directly instead.
     useEffect(() => {
-        if (isAuthenticated && authUser) {
-            const provider = lastAuthProvider ?? currentUser?.provider ?? 'email';
-            const user = buildUserProfile(authUser, provider);
-
-            if (currentUser?.id !== user.id || currentUser?.provider !== user.provider) {
-                login(user);
-            }
-
-            if (lastAuthProvider !== null) {
-                setLastAuthProvider(null);
-            }
+        if (isAuthenticated && authUser && !currentUser) {
+            login(buildUserProfile(authUser, 'email'));
         }
-    }, [authUser, currentUser, isAuthenticated, lastAuthProvider, login]);
+    }, [authUser, currentUser, isAuthenticated, login]);
 
     const stopSocialPolling = useCallback(() => {
         if (socialPollingRef.current !== null) {
@@ -223,13 +215,16 @@ export const useLoginScreen = () => {
             return;
         }
 
-        setLastAuthProvider(payload.provider);
-
         try {
             const response = await socialLoginMutateAsync(payload);
 
             if (response.success) {
                 authLogin(response.data);
+                // Call OS login directly here — don't rely on the useEffect + batching
+                // chain, which has a timing gap between authLogin (Zustand) and the
+                // React state update for lastAuthProvider.
+                const userProfile = buildUserProfile(response.data.user, payload.provider);
+                login(userProfile);
                 setIsLoading(false);
                 clearSocialTracking();
             } else {
@@ -242,7 +237,7 @@ export const useLoginScreen = () => {
             setIsLoading(false);
             clearSocialTracking();
         }
-    }, [authLogin, clearSocialTracking, socialLoginMutateAsync, stopSocialPolling]);
+    }, [authLogin, clearSocialTracking, login, socialLoginMutateAsync, stopSocialPolling]);
 
     // --- Handlers ---
 
@@ -258,6 +253,9 @@ export const useLoginScreen = () => {
         if (user.type === 'guest') {
             // Guest logs in immediately
             handleLogin(user);
+        } else if (user.provider === 'github' || user.provider === 'google') {
+            // Social login users — return to auth method to re-authenticate via the same provider
+            setView('AUTH_METHOD');
         } else if (user.email) {
             const knownUserEmail = user.email;
             // Known user - trigger email verification flow
@@ -375,9 +373,9 @@ export const useLoginScreen = () => {
             const response = await verifyMutateAsync({ email, code: otp });
 
             if (response.success) {
-                // Store in auth store
-                setLastAuthProvider('email');
                 authLogin(response.data);
+                const userProfile = buildUserProfile(response.data.user, 'email');
+                login(userProfile);
                 setIsLoading(false);
             } else {
                 setError(response.message || 'Invalid verification code');
@@ -387,7 +385,7 @@ export const useLoginScreen = () => {
             setError(getErrorMessage(err, 'Invalid verification code'));
             setIsLoading(false);
         }
-    }, [authLogin, email, otp, verifyMutateAsync]);
+    }, [authLogin, email, login, otp, verifyMutateAsync]);
 
     const handleEmailFlowBack = useCallback(() => {
         if (emailStep === 'VERIFY') {

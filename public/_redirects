@@ -1,0 +1,2 @@
+# For Production (main branch)
+/api/* https://lecogito-api.wyvernp.id.vn/api/:splat 200

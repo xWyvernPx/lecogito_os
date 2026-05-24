@@ -28,7 +28,6 @@ steps:
 
   - script: |
       export VITE_API_URL="/api/v1"
-      # This runs the 'build' script from your root package.json
       pnpm run build
     displayName: 'Build Project'
 
