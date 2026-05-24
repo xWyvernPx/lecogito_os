@@ -1,2 +1,7 @@
-# For Production (main branch)
-/api/* https://lecogito-api.wyvernp.id.vn/api/:splat 200
+# /api/* requests are handled by functions/api/[[route]].js (Cloudflare Pages Function)
+# which supports all HTTP methods (POST, PUT, DELETE, etc.).
+# The 200-proxy rule below is intentionally removed because Cloudflare Pages
+# _redirects proxying only works for GET and returns 405 for other methods.
+
+# SPA fallback — serve index.html for all non-asset routes
+/* /index.html 200
