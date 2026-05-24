@@ -53,7 +53,10 @@ const buildOAuthCallbackUrl = (provider: SocialAuthProvider) => {
 };
 
 const buildOAuthStartUrl = (provider: SocialAuthProvider) => {
-    const startUrl = new URL(`${apiClient.defaults.baseURL}/auth/oauth/${provider}`);
+    const base = apiClient.defaults.baseURL ?? '';
+    // baseURL may be relative (e.g. "/api/v1") in local dev — URL() requires an absolute URL
+    const absoluteBase = base.startsWith('http') ? base : `${window.location.origin}${base}`;
+    const startUrl = new URL(`${absoluteBase}/auth/oauth/${provider}`);
     startUrl.searchParams.set('redirectUri', buildOAuthCallbackUrl(provider));
     return startUrl.toString();
 };
