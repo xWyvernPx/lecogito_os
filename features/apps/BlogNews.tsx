@@ -10,6 +10,7 @@ import { BLOG_POSTS } from './blog/data';
 import type { BlogPost } from './blog/utils';
 import { blogDtoToPost, DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST } from './blog/utils';
 import { useBlogSearch } from '@/services';
+import { useOSStore } from '@/features/os/stores/os-store';
 import { WindowDef, ContentItem } from '../../types';
 
 interface BlogNewsProps {
@@ -31,6 +32,9 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
     const [view, setView] = useState<ViewState>('HOME');
     const [activePost, setActivePost] = useState<BlogPost | null>(null);
     const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
+
+    const { currentUser } = useOSStore();
+    const isAdmin = currentUser?.type === 'admin';
 
     // Fetch API posts (needed for deep link resolution)
     const { data: blogsData } = useBlogSearch(DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST);
@@ -92,6 +96,11 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
     }
 
     if (view === 'SETTINGS') {
+        if (!isAdmin) {
+            // Redirect non-admins away silently
+            setView('ARCHIVE');
+            return null;
+        }
         return (
             <BlogSettings 
                 onBack={() => setView('ARCHIVE')} 

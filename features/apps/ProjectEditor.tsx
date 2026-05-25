@@ -32,7 +32,19 @@ interface ProjectEditorProps {
 
 export const ProjectEditor: React.FC<ProjectEditorProps> = ({ win, contentItem }) => {
     const editProjectId = contentItem.editProjectId;
-    const { closeWindow } = useOSStore();
+    const { closeWindow, currentUser } = useOSStore();
+    const isAdmin = currentUser?.type === 'admin';
+
+    // Guard: only admins may use the project editor
+    if (!isAdmin) {
+        return (
+            <div className="flex flex-col items-center justify-center h-full gap-3 text-stone-500 font-mono">
+                <Briefcase size={32} className="opacity-20" />
+                <p className="text-sm font-bold uppercase tracking-widest">Access Denied</p>
+                <p className="text-xs opacity-60">Admin privileges required.</p>
+            </div>
+        );
+    }
 
     // Pre-load existing project for edit mode
     const { data: existingResponse } = useProject(editProjectId);

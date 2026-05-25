@@ -9,16 +9,16 @@ import {
     useDeleteComment as useDeleteCommentMock,
 } from './use-comments-mock';
 import {
-    useCommentsByPath,
+    useCommentsByBlogId,
     useCreateComment as useCreateCommentReal,
     useDeleteComment as useDeleteCommentReal,
 } from '@/services/hooks/use-comment';
 
 /**
- * Adapter: wraps the real `useCommentsByPath` to match mock interface (blogId-based).
+ * Adapter: wraps the real `useCommentsByBlogId` to match mock interface (blogId-based).
  */
 const useCommentsAdapter = (blogId: number) => {
-    return useCommentsByPath(`/blog/${blogId}`, { pageIndex: 0, pageSize: 50 });
+    return useCommentsByBlogId(blogId, { pageIndex: 0, pageSize: 200 });
 };
 
 export const useComments = USE_MOCK_API ? useCommentsMock : useCommentsAdapter;

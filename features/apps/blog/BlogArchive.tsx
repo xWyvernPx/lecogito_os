@@ -22,6 +22,7 @@ import { RetroBadge, RetroButton } from "../../../components/ui/retro-ui";
 import { AnimatePresence, motion } from "framer-motion";
 import { useOSStore } from "../../os/stores/os-store";
 import { ShareDialog } from "../../os/components/ShareDialog";
+import { buildWindowPath } from "../../os/hooks/use-window-url";
 import { useBlogSearch, useSeries, useCategories, useUsers } from "@/services";
 import {
   blogDtoToPost,
@@ -126,7 +127,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
           title: "The Grand Archives",
           description:
             "Explore the latest scrolls and wisdom from the Cogito OS community.",
-          url: "https://designeros.app/blog",
+          url: `${window.location.origin}${buildWindowPath('blog') ?? '/blog'}`,
           image:
             "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=1000&auto=format&fit=crop",
         }}
@@ -189,9 +190,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          {
-          // isAdmin && 
-          (
+          {isAdmin && (
             <RetroButton
               variant="secondary"
               size="sm"
@@ -203,13 +202,15 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
           )}
           <div className="h-6 w-px bg-stone-300" />
           <Search size={16} className="text-stone-400" />
-          <button
-            onClick={onSettings}
-            className="p-1 hover:bg-stone-200 rounded text-stone-400 hover:text-stone-600 transition-colors"
-            title="System Configuration"
-          >
-            <Settings size={16} />
-          </button>
+          {isAdmin && (
+            <button
+              onClick={onSettings}
+              className="p-1 hover:bg-stone-200 rounded text-stone-400 hover:text-stone-600 transition-colors"
+              title="System Configuration"
+            >
+              <Settings size={16} />
+            </button>
+          )}
           <RetroButton
             variant="primary"
             size="sm"

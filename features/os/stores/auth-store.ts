@@ -69,6 +69,8 @@ const clearAuth = () => {
   localStorage.removeItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN);
   localStorage.removeItem(AUTH_STORAGE_KEYS.TOKEN_EXPIRES);
   localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
+  // Also remove the Zustand persist key so rehydration on reload starts clean.
+  localStorage.removeItem('auth-storage');
 };
 
 interface AuthStore extends AuthState {

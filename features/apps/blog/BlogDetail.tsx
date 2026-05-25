@@ -37,7 +37,6 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
     const observer = useRef<IntersectionObserver | null>(null);
     const mainRef = useRef<HTMLElement>(null);
 
-    // Update current post if prop changes
     useEffect(() => {
         setCurrentPost(initialPost);
     }, [initialPost]);

@@ -1,4 +1,3 @@
-
 import React, { useMemo } from 'react';
 import { Coffee, Anchor, MessageSquare, Sparkles, ChevronRight, Info, HelpCircle, Layers } from 'lucide-react';
 import { RetroButton, RetroBadge } from '../../../components/ui/retro-ui';
@@ -87,8 +86,8 @@ export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostC
                     <div className="flex flex-col gap-4">
                          <div className="flex items-start gap-4">
                             <div className="flex-1 text-[13px] leading-relaxed text-stone-600">
-                                <p>Welcome to <em>Inside PostHog</em> - our community newspaper. Explore our latest posts, community questions, and everything else that's happening in the world of PostHog.</p>
-                                <p className="mt-2 font-bold italic text-stone-800">- Andy, Editor-in-Chief</p>
+                                <p>Welcome to this journal and dev log—a space where my friends and I share everything we learn along the way. It might not always be perfect, and some of it could be wrong, so if you spot an error, please correct me!</p>
+                                <p className="mt-2 font-bold italic text-stone-800">- Phong, Editor-in-Chief</p>
                             </div>
                             <div className="w-16 h-16 rounded-full border-2 border-stone-800 overflow-hidden bg-stone-300 shrink-0 shadow-retro-sm">
                                 <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Andy" alt="Editor" />
@@ -102,8 +101,8 @@ export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostC
                 {/* Hedgehog Wisdom */}
                 <section className="flex items-center gap-4 py-4">
                      <p className="flex-1 italic text-stone-500 text-[13px] leading-snug">
-                        "Why scurry through life when you can forage? Take time to sniff the mealworms. When things feel overwhelming, just curl into a ball."
-                        <span className="block mt-2 font-bold not-italic text-stone-700">- Max, our resident hedgehog</span>
+                        "The fox knows many things, but the hedgehog knows one big thing."
+                        <span className="block mt-2 font-bold not-italic text-stone-700">- Archilochus</span>
                      </p>
                      <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=max" className="w-12 h-12 grayscale" alt="Hedgehog" />
                 </section>
@@ -238,46 +237,42 @@ export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostC
                     </table>
                 </section>
 
-                {/* Swag Card */}
+                {/* Obsidian-Style Blog Graph Card */}
                 <section className="bg-[#fdfdfd] border border-stone-200 p-6 rounded-sm shadow-sm">
-                    <p className="italic text-stone-500 text-[12px] mb-4 text-center leading-relaxed font-serif">
-                        "This merch store has some of the best company swag I've ever seen"
-                    </p>
-                    <div className="aspect-[4/5] bg-stone-100 border border-stone-200 rounded overflow-hidden relative shadow-inner">
-                         <img src="https://images.unsplash.com/photo-1621600411666-41717f185434?q=80&w=600&auto=format&fit=crop" className="w-full h-full object-cover" alt="Merch" />
+                    <div className="text-[10px] font-bold text-stone-400 uppercase tracking-widest text-center mb-3">Knowledge Web Graph</div>
+                    <div className="aspect-[4/5] bg-stone-100 border border-stone-200 rounded overflow-hidden relative shadow-inner mb-4">
+                         <img 
+                             src="https://images.unsplash.com/photo-1507668077129-56e32842fceb?q=80&w=600&auto=format&fit=crop" 
+                             className="w-full h-full object-cover grayscale opacity-90 hover:grayscale-0 hover:opacity-100 transition-all duration-500" 
+                             alt="Connected blog network graph" 
+                         />
                          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
                     </div>
+                    <p className="italic text-stone-500 text-[12px] text-center leading-relaxed font-serif">
+                        "You can't connect the dots looking forward; you can only connect them looking backward."
+                    </p>
+                    <div className="text-[10px] font-bold text-center text-stone-700 mt-2">— Steve Jobs</div>
                 </section>
 
-                {/* CEO Musings */}
+                {/* Computing Musings */}
                 <section>
-                    <h3 className="font-black text-sm mb-4 uppercase tracking-tighter border-b border-stone-900 pb-1">Musings from the CEO</h3>
-                    <div className="space-y-4 mb-6">
-                        <div className="text-[12px] leading-relaxed text-stone-600">
-                             <p className="mb-2">nobody will remember:</p>
-                             <ul className="list-none pl-1 space-y-1">
-                                <li className="before:content-['-'] before:mr-2">your salary</li>
-                                <li className="before:content-['-'] before:mr-2">how “busy you were”</li>
-                                <li className="before:content-['-'] before:mr-2">how many hours you worked</li>
-                             </ul>
+                    <h3 className="font-black text-sm mb-4 uppercase tracking-tighter border-b border-stone-900 pb-1">Musings on Computing</h3>
+                    <div className="space-y-4 mb-6 text-[12px] leading-relaxed text-stone-600 font-serif italic">
+                        <div className="p-1">
+                             <p className="mb-2">"We can only see a short distance ahead, but we can see plenty there that needs to be done."</p>
                         </div>
-                        <div className="text-[12px] leading-relaxed text-stone-800">
-                             <p className="mb-2 font-bold">people will remember:</p>
-                             <ul className="list-none pl-1 space-y-1">
-                                <li className="before:content-['-'] before:mr-2">if you hopped on a quick call</li>
-                                <li className="before:content-['-'] before:mr-2">when you hopped on a quick call</li>
-                                <li className="before:content-['-'] before:mr-2">how many quick calls you hopped on</li>
-                                <li className="before:content-['-'] before:mr-2">how you made them feel when you hopped on a quick call</li>
-                             </ul>
+                        <div className="h-px bg-stone-100 w-full" />
+                        <div className="p-1">
+                             <p className="mb-2">"Sometimes it is the people no one can imagine anything of who do the things no one can imagine."</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3 border-t border-stone-100 pt-4 justify-end">
                          <div className="text-right">
-                             <div className="text-[11px] font-black uppercase">James Hawkins</div>
-                             <div className="text-[9px] text-stone-400 font-bold uppercase tracking-widest">Co-founder & CEO</div>
+                             <div className="text-[11px] font-black uppercase">Alan Turing</div>
+                             <div className="text-[9px] text-stone-400 font-bold uppercase tracking-widest">Father of Computer Science</div>
                          </div>
                          <div className="w-12 h-12 rounded-full border-2 border-stone-800 overflow-hidden bg-amber-200 shrink-0 shadow-retro-sm">
-                             <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=James&mouth=smile" alt="CEO" />
+                             <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Turing&mouth=smile" alt="Alan Turing" />
                          </div>
                     </div>
                 </section>
