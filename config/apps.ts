@@ -195,23 +195,43 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
         type: 'quest-log',
         quests: [
             {
-              title: 'Full Stack Consultant',
+              title: 'Software Developer',
               organization: 'Netcompany',
-              period: '2023 - Present',
+              period: '2025 - Present',
               status: 'active',
-              description: 'Currently engaged in the "SCOT Project" campaign. Orchestrating supply chain movements for the Roche faction. Navigating complex distributed system dungeons and battling legacy code bosses using modern artifacts.',
-              tags: ['.NET', 'Angular', 'PostgreSQL', 'AWS', 'TimescaleDB'],
-              image: '/assets/netcompany_journey.gif' // Code screen
+              description: 
+                "Currently spearheading the 'Pulse Grid Platform' saga—architecting a massive-scale multi-enterprise Grid Platform on top of the Pulse Platform to empower the entire Power Grid realm. " +
+                "Constructed the platform's critical telemetry pipeline: a lightning-fast conduit for Ingesting, Transforming, Calculating, and Storing massive Time Series data streams, enabling active nodes to handle an outstanding +70,000 metrics per minute. " +
+                "Conducted high-level arcane optimizations on downstream architecture and UI Map layouts, unlocking the ability to render and animate over 100,000 active power devices smoothly. " +
+                "Forged complex operational sub-modules (Power Flow engines, Power Quality monitors, and Meter Data Mana vaults) to visualize real-time grid metrics for regional network commanders.",
+              tags: ['.NET', 'TimescaleDB', 'Stream Processing', 'System Architecture', 'Azure', 'High-Performance UI'],
+              image: '/assets/kamstrup-nc.png' // Custom path for your architecture role
             },
             {
-              title: 'Software Engineer',
-              organization: 'Hanbiro',
-              period: '2021 - 2023',
+              title: 'Software Developer',
+              organization: 'Netcompany',
+              period: '2023 - 2025',
               status: 'completed',
-              description: 'Successfully completed the "Monolith Migration" raid. Unlocked the "Microservices" achievement by dismantling the legacy beast. Crafted internal tools that buffed team efficiency by +50%.',
-              tags: ['Java', 'React', 'CodeIgniter4', 'Microservices', 'Elastic Search', 'Kubernetes'],
-              image: 'https://images.unsplash.com/photo-1605379399642-870262d3d051?q=80&w=1000&auto=format&fit=crop' // Server room
-            }
+              description: 
+                "Successfully completed the 'SCOT Project' campaign. " +
+                "Orchestrated supply chain movements for the Roche faction, navigating complex distributed system dungeons and dismantling legacy database bottlenecks using modern web artifacts.",
+              tags: ['.NET', 'Angular', 'PostgreSQL', 'AWS'],
+              image: '/assets/netcompany_journey.gif' // Code screen
+            },
+    {
+          title: 'Software Engineer',
+          organization: 'Hanbiro',
+          period: '2021 - 2023',
+          status: 'completed',
+          description: 
+            "Successfully completed the 'Monolith Migration' raid. " +
+            "Spearheaded a campaign to dismantle a legacy AngularJS beast into agile micro-frontends (React/Recoil), securing a permanent +20% UI loading speed buff for the Mail module. " +
+            "Partnered with the QA/QC guild to banish security vulnerabilities (SQL injections, N+1 queries) and clean up the legacy Groupware/CRM codebase. " +
+            "Collaborated with Korean CS forces and regional clients to customize the 'Approval Module'—forging ERP/SAP integration APIs, conjuring background workers for heavy batch transformations (PDF/PNG/Excel), and tailoring search capabilities with Elasticsearch. " +
+            "Also guarded and upgraded a core shared artifact: a high-performance Web Excel Editor (powered by Preact) integrated across all sectors of the Hanbiro ecosystem.",
+          tags: ['Java', 'React', 'Recoil', 'Preact', 'CodeIgniter4', 'Elastic Search', 'Kubernetes'],
+          image: 'https://images.unsplash.com/photo-1605379399642-870262d3d051?q=80&w=1000&auto=format&fit=crop' // Server room
+        }
         ]
       },
 
@@ -224,19 +244,19 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
           rows: [
               [
                 'Scrolls (Languages)', 
-                { type: 'tags', tags: ['JavaScript', 'TypeScript', 'Java', 'SQL'] }
+                { type: 'tags', tags: ['.NET', 'JavaScript/TypeScript', 'Java', 'SQL'] }
               ],
               [
                 'Artifacts (Frameworks)', 
-                { type: 'tags', tags: ['React', 'Spring Boot', 'Express', 'NestJs'] }
+                { type: 'tags', tags: ['ASP.NET', 'Spring Boot','React', 'Node Ecosystem', 'NestJs'] }
               ],
               [
                 'Storage (DB)', 
-                { type: 'tags', tags: ['PostgreSQL', 'MySQL', 'MongoDB', 'Redis'] }
+                { type: 'tags', tags: ['PostgreSQL/TimescaleDB', 'MySQL', 'MongoDB', 'Redis'] }
               ],
               [
-                'Environment (Cloud)', 
-                { type: 'tags', tags: ['AWS', 'Docker', 'K8s', 'CircleCI'] }
+                'Environment (Cloud/DevOps)', 
+                { type: 'tags', tags: ['Azure', 'AWS', 'Docker', 'K8s', 'CircleCI', 'Terraform', 'ArgoCD'] }
               ]
           ]
       },
@@ -252,6 +272,16 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
             { text: 'Stats', width: 'w-5/12' }
         ],
         rows: [
+            [
+              'Final Round VP Bank Hackathon 2026 Sr. Track', 
+              'VP Bank', 
+              '+20 Architect. Forged highly resilient financial transaction engines under a 48-hour speed curse.'
+            ],
+            [
+              'Final Round VP Bank Hackathon 2026 Jr. Track', 
+              'VP Bank', 
+              '+15 Tactics. Outmaneuvered hundreds of rising rival squads to conquer the legendary final-round portal.'
+            ],
             ['Honor Student Medal', 'FPT Univ', '+10 Intelligence. Maintained > B Rank for 6 seasons.'],
             ['CTF 5th Place Trophy', 'Secathon VI', '+15 Hacking. Survived OWASP dungeon.']
         ]
