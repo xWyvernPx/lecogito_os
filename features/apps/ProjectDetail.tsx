@@ -10,6 +10,7 @@ import { ShareDialog } from '../os/components/ShareDialog';
 import { useOSStore } from '../os/stores/os-store';
 import { useWindowStore } from '../os/stores/window-store';
 import { buildWindowPath } from '../os/hooks/use-window-url';
+import { BlogContentRenderer } from './blog/components/BlogContentRenderer';
 
 interface ProjectDetailProps {
     win: WindowDef;
@@ -195,7 +196,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                                         <div className="w-8 h-8 rounded-full bg-os-accent flex items-center justify-center text-white border border-black">
                                             <User size={16} />
                                         </div>
-                                        <span className="font-bold text-stone-700">Design Team</span>
+                                        <span className="font-bold text-stone-700">{"Thanh Phong"}</span>
                                     </div>
                                     <span className="text-stone-300">|</span>
                                     <span className="text-stone-500">{new Date(project.lastModifiedDate || Date.now()).toLocaleDateString()}</span>
@@ -210,8 +211,13 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                         </div>
 
                         {/* Rich Text Content */}
-                        <RichTextRenderer blocks={blocks} />
-                        
+                        {/* <RichTextRenderer blocks={blocks} /> */}
+                        <article className="markdown-content">
+                            <BlogContentRenderer
+                                content={project.detail}
+                                contentType={'BLOCK'}
+                            />
+                        </article>
                         {/* Footer Actions */}
                         <div className="mt-16 pt-8 border-t border-stone-200 flex flex-wrap gap-4">
                                 {isValidUrl(project.demoUrl) && (
