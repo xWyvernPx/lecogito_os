@@ -1,3 +1,5 @@
+export * from "./api"
+export * from "./ui/system"
 
 import { ReactNode } from 'react';
 
@@ -7,14 +9,17 @@ export type Theme = 'bone' | 'night' | 'seraph' | 'gruvbox';
 export type Language = 'en' | 'vi'; // Added Language Type
 
 export interface UserProfile {
+    id: string;
     name: string;
     avatar: string; // URL
-    type: 'guest' | 'admin';
+    email?: string;
+    type: 'guest' | 'user' | 'admin';
+    provider?: 'github' | 'google' | 'email' | 'local';
     password?: string; // For mock auth
 }
 
 // --- Icons ---
-export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser';
+export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser' | 'kanban';
 
 export interface DesktopIconDef {
   id: string;
@@ -57,7 +62,7 @@ export interface CalendarEvent {
 }
 
 // --- Window Content Types ---
-export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser';
+export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser' | 'app-creator' | 'kanban-board';
 
 export interface TableHeader {
   text: string;
@@ -116,6 +121,8 @@ export interface ContentItem {
   alt?: string;
   projectId?: number; // For Project Detail
   initialPath?: string; // For File Manager
+  postId?: string; // For Blog
+  view?: string; // For Blog
 }
 
 // --- Window Definition ---
