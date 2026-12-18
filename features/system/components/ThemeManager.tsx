@@ -46,11 +46,7 @@ const THEMES: Record<Theme, Record<string, string>> = {
   }
 };
 
-/**
- * Hook that applies the current theme's CSS variables to the document root.
- * Call once at the top level (e.g. App component).
- */
-export const useThemeManager = () => {
+export const ThemeManager = () => {
   const { theme } = useOSStore();
 
   useEffect(() => {
@@ -61,4 +57,6 @@ export const useThemeManager = () => {
       root.style.setProperty(key, value as string);
     });
   }, [theme]);
+
+  return null;
 };

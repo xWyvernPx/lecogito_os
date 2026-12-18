@@ -6,9 +6,8 @@ export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
       server: {
-        port: 3001,
+        port: 3000,
         host: '0.0.0.0',
-        allowedHosts: ["code.wyvernp.id.vn"]
       },
       plugins: [react()],
       define: {
@@ -18,15 +17,7 @@ export default defineConfig(({ mode }) => {
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),
-          '@components': path.resolve(__dirname, 'src/components'),
-          '@assets': path.resolve(__dirname, 'src/assets'),
-          '@services': path.resolve(__dirname, 'src/services'),
-          '@hooks': path.resolve(__dirname, 'src/hooks'),
-          '@pages': path.resolve(__dirname, 'src/pages'),
-          '@lib': path.resolve(__dirname, 'src/lib'),
-          '@base': path.resolve(__dirname, 'src/base'),
-          '@types': path.resolve(__dirname, 'src/types'),
         }
-      },
+      }
     };
 });

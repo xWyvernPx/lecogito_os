@@ -142,21 +142,24 @@ export const MusicPlayerWidget: React.FC = () => {
                 <div className="flex items-center justify-between">
                     <div className="flex gap-2">
                         <button 
-                            onClick={prevTrack} 
+                            onClick={prevTrack}
+                            aria-label="Previous Track"
                             className="w-8 h-8 flex items-center justify-center bg-os-window border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-os-text"
                         >
                             <SkipBack size={14} fill="currentColor" />
                         </button>
                         
                         <button 
-                            onClick={togglePlay} 
+                            onClick={togglePlay}
+                            aria-label={isPlaying ? "Pause" : "Play"}
                             className="w-10 h-10 flex items-center justify-center bg-os-accent border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:bg-os-accentHover hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-white"
                         >
                             {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
                         </button>
                         
                         <button 
-                            onClick={nextTrack} 
+                            onClick={nextTrack}
+                            aria-label="Next Track"
                             className="w-8 h-8 flex items-center justify-center bg-os-window border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-os-text"
                         >
                             <SkipForward size={14} fill="currentColor" />
@@ -165,6 +168,7 @@ export const MusicPlayerWidget: React.FC = () => {
 
                     <button 
                         onClick={() => setIsMuted(!isMuted)}
+                        aria-label={isMuted ? "Unmute" : "Mute"}
                         className={`w-8 h-8 flex items-center justify-center border-2 border-transparent hover:bg-os-bg rounded transition-colors ${isMuted ? 'text-red-500' : 'text-os-muted'}`}
                     >
                         {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}

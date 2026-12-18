@@ -101,6 +101,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
                 onClick={(e) => { e.stopPropagation(); minimizeWindow(win.id); }}
                 className="w-5 h-5 bg-white border border-os-border shadow-retro-sm hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_#000] active:translate-y-[2px] active:shadow-none flex items-center justify-center transition-all"
                 title="Minimize"
+                aria-label="Minimize Window"
                >
                  <Minus size={10} strokeWidth={3} />
                </button>
@@ -108,6 +109,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
                 onClick={(e) => { e.stopPropagation(); actions.maximize(); }}
                 className="w-5 h-5 bg-white border border-os-border shadow-retro-sm hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_#000] active:translate-y-[2px] active:shadow-none flex items-center justify-center transition-all"
                 title={win.isMaximized ? "Restore" : "Maximize"}
+                aria-label={win.isMaximized ? "Restore Window" : "Maximize Window"}
                >
                  {win.isMaximized ? <Minimize2 size={10} /> : <Square size={10} />}
                </button>
@@ -115,6 +117,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
                  onClick={(e) => { e.stopPropagation(); actions.close(); }}
                  className="w-5 h-5 bg-red-500 border border-os-border shadow-retro-sm hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_#000] active:translate-y-[2px] active:shadow-none flex items-center justify-center transition-all ml-1"
                  title="Close"
+                 aria-label="Close Window"
                >
                  <X size={12} strokeWidth={4} color="white" />
                </button>
@@ -129,6 +132,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
                      <button 
                         disabled={!canGoBack}
                         onClick={actions.goBack}
+                        aria-label="Go Back"
                         className={`w-7 h-7 flex items-center justify-center rounded border transition-all ${canGoBack ? 'bg-white border-os-border shadow-retro-sm hover:translate-y-px hover:shadow-[1px_1px_0_0_#000] active:translate-y-[2px] active:shadow-none' : 'opacity-30 cursor-not-allowed border-transparent'}`}
                      >
                         <ChevronLeft size={16} />
@@ -136,6 +140,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
                      <button 
                         disabled={!canGoForward}
                         onClick={actions.goForward}
+                        aria-label="Go Forward"
                         className={`w-7 h-7 flex items-center justify-center rounded border transition-all ${canGoForward ? 'bg-white border-os-border shadow-retro-sm hover:translate-y-px hover:shadow-[1px_1px_0_0_#000] active:translate-y-[2px] active:shadow-none' : 'opacity-30 cursor-not-allowed border-transparent'}`}
                      >
                         <ChevronRight size={16} />
@@ -144,14 +149,15 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
                      <div className="w-px h-5 bg-stone-300 mx-2" />
 
                      {/* Editor Controls */}
-                     <button className="p-1 hover:bg-stone-200 rounded border border-transparent hover:border-stone-300"><AlignLeft size={14}/></button>
-                     <button className="p-1 hover:bg-stone-200 rounded border border-transparent hover:border-stone-300"><Bold size={14}/></button>
-                     <button className="p-1 hover:bg-stone-200 rounded border border-transparent hover:border-stone-300"><Italic size={14}/></button>
+                     <button className="p-1 hover:bg-stone-200 rounded border border-transparent hover:border-stone-300" aria-label="Align Left"><AlignLeft size={14}/></button>
+                     <button className="p-1 hover:bg-stone-200 rounded border border-transparent hover:border-stone-300" aria-label="Bold"><Bold size={14}/></button>
+                     <button className="p-1 hover:bg-stone-200 rounded border border-transparent hover:border-stone-300" aria-label="Italic"><Italic size={14}/></button>
                  </div>
 
                  <div className="flex items-center gap-2 flex-1 justify-end min-w-0">
                     <button 
                         onClick={toggleSearch}
+                        aria-label="Search"
                         className={`p-1.5 rounded border transition-colors ${isSearchOpen ? 'bg-stone-200 border-stone-300' : 'border-transparent hover:bg-stone-200 hover:border-stone-300'}`}
                     >
                         <Search size={14} className="text-stone-600" />
@@ -189,6 +195,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
                         </div>
                         <button 
                             onClick={toggleSearch}
+                            aria-label="Close Search"
                             className="w-8 h-8 flex items-center justify-center hover:bg-stone-100 text-stone-500"
                         >
                             <X size={14} />

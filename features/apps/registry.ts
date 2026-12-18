@@ -99,8 +99,8 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
       hideToolbar: true,
       noPadding: true
   },
-  'kanban-board': {
-      component: loadApp(() => import('./KanbanBoard'), 'KanbanBoard'),
+  'excalidraw': {
+      component: loadApp(() => import('./ExcalidrawEditor'), 'ExcalidrawEditor'),
       hideToolbar: true,
       noPadding: true
   }
