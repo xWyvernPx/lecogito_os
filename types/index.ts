@@ -1,3 +1,5 @@
+export * from "./api"
+export * from "./ui/system"
 
 import { ReactNode } from 'react';
 
@@ -17,7 +19,7 @@ export interface UserProfile {
 }
 
 // --- Icons ---
-export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser';
+export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser' | 'kanban';
 
 export interface DesktopIconDef {
   id: string;
@@ -60,7 +62,7 @@ export interface CalendarEvent {
 }
 
 // --- Window Content Types ---
-export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser' | 'app-creator' | 'excalidraw';
+export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser' | 'app-creator' | 'kanban-board' | 'excalidraw';
 
 export interface TableHeader {
   text: string;
@@ -119,6 +121,8 @@ export interface ContentItem {
   alt?: string;
   projectId?: number; // For Project Detail
   initialPath?: string; // For File Manager
+  postId?: string; // For Blog
+  view?: string; // For Blog
 }
 
 // --- Window Definition ---

@@ -142,7 +142,7 @@ export const MusicPlayerWidget: React.FC = () => {
                 <div className="flex items-center justify-between">
                     <div className="flex gap-2">
                         <button 
-                            onClick={prevTrack}
+                            onClick={prevTrack} 
                             aria-label="Previous Track"
                             className="w-8 h-8 flex items-center justify-center bg-os-window border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-os-text"
                         >
@@ -150,7 +150,7 @@ export const MusicPlayerWidget: React.FC = () => {
                         </button>
                         
                         <button 
-                            onClick={togglePlay}
+                            onClick={togglePlay} 
                             aria-label={isPlaying ? "Pause" : "Play"}
                             className="w-10 h-10 flex items-center justify-center bg-os-accent border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:bg-os-accentHover hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-white"
                         >
@@ -158,7 +158,7 @@ export const MusicPlayerWidget: React.FC = () => {
                         </button>
                         
                         <button 
-                            onClick={nextTrack}
+                            onClick={nextTrack} 
                             aria-label="Next Track"
                             className="w-8 h-8 flex items-center justify-center bg-os-window border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-os-text"
                         >

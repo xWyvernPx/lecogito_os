@@ -1,65 +1,59 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Excalidraw, exportToBlob, MainMenu, WelcomeScreen } from '@excalidraw/excalidraw';
-import "@excalidraw/excalidraw/index.css";
+import '@excalidraw/excalidraw/index.css';
+import { toast } from 'sonner';
 import { AppProps } from './registry';
-import { useBlogStore } from './blog/store';
 import { useOSStore } from '../os/stores/os-store';
+import { useCreateBlog, useCategories, type BlogDto } from '@/services';
+import { DEFAULT_SEARCH_REQUEST } from './blog/utils';
 import { SaveToChroniclesModal } from './blog/SaveToChroniclesModal';
-import { AnimationPanel, ExcalidrawFlowAnimationOverlay } from './hooks/useExcalidrawAnimation';
+import {
+    AnimationPanel,
+    ExcalidrawFlowAnimationOverlay,
+    EXCALIDRAW_WRAPPER_CSS,
+    parseExcalidrawData,
+} from './hooks/useExcalidrawAnimation';
 
-export const ExcalidrawEditor: React.FC<AppProps> = ({ win, contentItem }) => {
-    const { addPost } = useBlogStore();
+export const ExcalidrawEditor: React.FC<AppProps> = ({ contentItem }) => {
     const { spawnWindow } = useOSStore();
+    const { mutateAsync: createBlogAsync, isPending: isSaving } = useCreateBlog();
+    const { data: categoriesData } = useCategories(DEFAULT_SEARCH_REQUEST);
     const [excalidrawAPI, setExcalidrawAPI] = useState<any>(null);
     const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
 
-    // Initial data can be passed if we are opening a saved file
-    const initialData = (() => {
-        if (!contentItem.text) return null;
-        try {
-            const parsed = JSON.parse(contentItem.text);
-            return {
-                elements: parsed.elements || [],
-                appState: {
-                    ...(parsed.appState || {}),
-                    collaborators: new Map()
-                }
-            };
-        } catch (e) {
-            return null;
-        }
-    })();
+    const initialData = useMemo(() => parseExcalidrawData(contentItem.text), [contentItem.text]);
 
-    const handleSaveAsBlogClick = () => {
-        setIsSaveModalOpen(true);
-    };
-
-    const handleSaveAsBlogConfirm = (data: { title: string, category: string, excerpt: string }) => {
+    const handleSaveAsBlogConfirm = async (data: { title: string; category: string; excerpt: string }) => {
         if (!excalidrawAPI) return;
         const elements = excalidrawAPI.getSceneElements();
         const appState = excalidrawAPI.getAppState();
-        const contentData = JSON.stringify({ 
-            elements, 
+        const contentData = JSON.stringify({
+            elements,
             appState: {
-                viewBackgroundColor: appState.viewBackgroundColor
-            } 
+                viewBackgroundColor: appState.viewBackgroundColor,
+            },
         });
-        
-        const newPost = {
-            id: Date.now().toString(),
+
+        const selectedCategory = categoriesData?.rows?.find(c => c.name === data.category);
+
+        const newBlog: Partial<BlogDto> = {
             title: data.title,
-            excerpt: data.excerpt,
-            date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-            category: data.category as any,
-            author: "System",
-            readTime: "1 min",
+            description: data.excerpt || 'Interactive Excalidraw diagram',
             content: contentData,
-            format: 'excalidraw' as const,
-            status: 'published' as const
+            contentType: 'EXCALIDRAW',
+            status: 'PUBLIC',
+            published: true,
+            category: selectedCategory,
         };
-        addPost(newPost);
-        setIsSaveModalOpen(false);
-        spawnWindow('blog');
+
+        try {
+            await createBlogAsync(newBlog);
+            toast.success('Diagram published to Chronicles!');
+            setIsSaveModalOpen(false);
+            spawnWindow('blog');
+        } catch {
+            toast.error('Failed to save diagram to Chronicles. Please try again.');
+        }
     };
 
     const handleSaveLocal = async () => {
@@ -67,12 +61,12 @@ export const ExcalidrawEditor: React.FC<AppProps> = ({ win, contentItem }) => {
         const elements = excalidrawAPI.getSceneElements();
         const appState = excalidrawAPI.getAppState();
         const files = excalidrawAPI.getFiles();
-        
+
         const blob = await exportToBlob({
-          elements,
-          mimeType: "image/png",
-          appState,
-          files,
+            elements,
+            mimeType: 'image/png',
+            appState,
+            files,
         });
 
         const url = window.URL.createObjectURL(blob);
@@ -80,27 +74,20 @@ export const ExcalidrawEditor: React.FC<AppProps> = ({ win, contentItem }) => {
         a.href = url;
         a.download = `diagram-${Date.now()}.png`;
         a.click();
+        window.URL.revokeObjectURL(url);
     };
 
     return (
         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} className="excalidraw-wrapper">
-            <style dangerouslySetInnerHTML={{__html: `
-                .excalidraw-wrapper svg {
-                    display: inline-block;
-                }
-                .excalidraw-wrapper img, .excalidraw-wrapper svg, .excalidraw-wrapper video, .excalidraw-wrapper canvas, .excalidraw-wrapper audio, .excalidraw-wrapper iframe, .excalidraw-wrapper embed, .excalidraw-wrapper object {
-                    display: inline-block;
-                    vertical-align: baseline;
-                }
-            `}} />
-            <Excalidraw 
+            <style dangerouslySetInnerHTML={{ __html: EXCALIDRAW_WRAPPER_CSS }} />
+            <Excalidraw
                 excalidrawAPI={(api) => setExcalidrawAPI(api)}
                 initialData={initialData}
                 UIOptions={{
-                  canvasActions: {
-                     export: false,
-                     saveAsImage: false
-                  }
+                    canvasActions: {
+                        export: false,
+                        saveAsImage: false,
+                    },
                 }}
             >
                 <WelcomeScreen />
@@ -108,10 +95,10 @@ export const ExcalidrawEditor: React.FC<AppProps> = ({ win, contentItem }) => {
                     <MainMenu.Item onSelect={handleSaveLocal}>
                         Save to Local (PNG)
                     </MainMenu.Item>
-                    <MainMenu.Item onSelect={handleSaveAsBlogClick}>
+                    <MainMenu.Item onSelect={() => setIsSaveModalOpen(true)}>
                         Save to Chronicles (Blog)
                     </MainMenu.Item>
-                    <MainMenu.Item onSelect={() => excalidrawAPI?.toggleSidebar({ name: "animation" })}>
+                    <MainMenu.Item onSelect={() => excalidrawAPI?.toggleSidebar({ name: 'animation' })}>
                         Arrow Animations
                     </MainMenu.Item>
                     <MainMenu.DefaultItems.ClearCanvas />
@@ -119,13 +106,14 @@ export const ExcalidrawEditor: React.FC<AppProps> = ({ win, contentItem }) => {
                 </MainMenu>
                 <AnimationPanel excalidrawAPI={excalidrawAPI} />
             </Excalidraw>
-            
+
             <ExcalidrawFlowAnimationOverlay excalidrawAPI={excalidrawAPI} />
-            
-            <SaveToChroniclesModal 
-                isOpen={isSaveModalOpen} 
-                onClose={() => setIsSaveModalOpen(false)} 
-                onSave={handleSaveAsBlogConfirm} 
+
+            <SaveToChroniclesModal
+                isOpen={isSaveModalOpen}
+                onClose={() => setIsSaveModalOpen(false)}
+                onSave={handleSaveAsBlogConfirm}
+                isSaving={isSaving}
             />
         </div>
     );

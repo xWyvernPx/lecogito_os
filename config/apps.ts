@@ -27,6 +27,12 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
           { type: 'app-creator' as any } 
       ]
   },
+  'kanban-board': {
+      title: 'FLOW_BOARD.EXE',
+      content: [
+          { type: 'kanban-board' }
+      ]
+  },
   'excalidraw': {
       title: 'EXCALIDRAW.EXE',
       content: [
