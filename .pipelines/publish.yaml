@@ -21,7 +21,7 @@ steps:
     displayName: 'Install Workspace Dependencies'
 
   - script: |
-      export VITE_API_URL="https://lecogito.wyvernp.id.vn/api/v1"
+      export VITE_API_URL="https://lecogito-api.wyvernp.id.vn/api/v1"
       bun run build
     displayName: 'Build Project'
 
