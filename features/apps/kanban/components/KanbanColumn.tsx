@@ -41,6 +41,53 @@ function buildGroups(sorted: Task[], groupBy: GroupBy): TaskGroup[] | null {
         .filter(g => g.tasks.length > 0);
 }
 
+const TaskCardContent: React.FC<{
+    task: Task;
+    isReadOnly: boolean;
+    isDragging: boolean;
+    dragHandleProps: any;
+    onSelectTask: (id: string) => void;
+}> = ({ task, isReadOnly, isDragging, dragHandleProps, onSelectTask }) => (
+    <div
+        {...dragHandleProps}
+        onClick={() => onSelectTask(task.id)}
+        className={`bg-white p-3 border-2 border-stone-300 shadow-sm group hover:border-stone-800 transition-colors select-none relative cursor-pointer ${
+            isDragging ? 'rotate-2 scale-105 shadow-xl border-stone-800' : ''
+        }`}
+    >
+        <div className="flex justify-between items-start mb-2">
+            <div className={`text-stone-300 ${!isReadOnly && 'group-hover:text-stone-500'}`}>
+                <GripHorizontal size={14} />
+            </div>
+            {task.linkedBlogId && (
+                <div className="text-os-accent" title="Linked to Archive">
+                    <FileText size={12} />
+                </div>
+            )}
+        </div>
+        <p className="text-sm font-bold text-stone-800 mb-2 leading-snug line-clamp-3">{task.content}</p>
+        <div className="flex flex-wrap gap-1.5 items-center">
+            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase ${PRIORITY_COLORS[task.priority]}`}>
+                {task.priority}
+            </span>
+            <div className="flex items-center gap-0.5 text-[10px] text-stone-500 font-bold">
+                {SEVERITY_ICONS[task.severity]}
+                <span className="text-[9px] text-stone-400">{task.severity}</span>
+            </div>
+            {task.remainingSeconds !== undefined && task.remainingSeconds > 0 && (
+                <div className="flex items-center gap-0.5 text-[9px] text-stone-400 font-mono bg-stone-50 px-1 border border-stone-100 rounded">
+                    <Clock size={8} />
+                    {(() => {
+                        const h = Math.floor(task.remainingSeconds! / 3600);
+                        const m = Math.floor((task.remainingSeconds! % 3600) / 60);
+                        return h > 0 ? `${h}h${m > 0 ? ` ${m}m` : ''}` : `${m}m`;
+                    })()}
+                </div>
+            )}
+        </div>
+    </div>
+);
+
 const TaskCard: React.FC<{
     task: Task; index: number; isReadOnly: boolean; isDragDisabled: boolean; onSelectTask: (id: string) => void;
 }> = ({ task, index, isReadOnly, isDragDisabled, onSelectTask }) => {
@@ -50,43 +97,16 @@ const TaskCard: React.FC<{
                 <div
                     ref={provided.innerRef}
                     {...provided.draggableProps}
-                    {...provided.dragHandleProps}
-                    onClick={() => onSelectTask(task.id)}
-                    className={`bg-white p-3 mb-2 border-2 border-stone-300 shadow-sm group hover:border-stone-800 transition-all select-none relative cursor-pointer ${
-                        snapshot.isDragging ? 'rotate-2 scale-105 shadow-xl z-50' : ''
-                    }`}
+                    className="mb-2"
                     style={provided.draggableProps.style}
                 >
-                    <div className="flex justify-between items-start mb-2">
-                        <div className={`text-stone-300 ${!isReadOnly && 'group-hover:text-stone-500'}`}>
-                            <GripHorizontal size={14} />
-                        </div>
-                        {task.linkedBlogId && (
-                            <div className="text-os-accent" title="Linked to Archive">
-                                <FileText size={12} />
-                            </div>
-                        )}
-                    </div>
-                    <p className="text-sm font-bold text-stone-800 mb-2 leading-snug line-clamp-3">{task.content}</p>
-                    <div className="flex flex-wrap gap-1.5 items-center">
-                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase ${PRIORITY_COLORS[task.priority]}`}>
-                            {task.priority}
-                        </span>
-                        <div className="flex items-center gap-0.5 text-[10px] text-stone-500 font-bold">
-                            {SEVERITY_ICONS[task.severity]}
-                            <span className="text-[9px] text-stone-400">{task.severity}</span>
-                        </div>
-                        {task.remainingSeconds !== undefined && task.remainingSeconds > 0 && (
-                            <div className="flex items-center gap-0.5 text-[9px] text-stone-400 font-mono bg-stone-50 px-1 border border-stone-100 rounded">
-                                <Clock size={8} />
-                                {(() => {
-                                    const h = Math.floor(task.remainingSeconds! / 3600);
-                                    const m = Math.floor((task.remainingSeconds! % 3600) / 60);
-                                    return h > 0 ? `${h}h${m > 0 ? ` ${m}m` : ''}` : `${m}m`;
-                                })()}
-                            </div>
-                        )}
-                    </div>
+                    <TaskCardContent
+                        task={task}
+                        isReadOnly={isReadOnly}
+                        isDragging={snapshot.isDragging}
+                        dragHandleProps={provided.dragHandleProps}
+                        onSelectTask={onSelectTask}
+                    />
                 </div>
             )}
         </Draggable>
@@ -121,7 +141,29 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
             </div>
 
             {/* Droppable Area */}
-            <Droppable droppableId={column.id} isDropDisabled={isDragDisabled}>
+            <Droppable
+                droppableId={column.id}
+                isDropDisabled={isDragDisabled}
+                renderClone={(provided, snapshot, rubric) => {
+                    const task = tasks.find(t => t.id === rubric.draggableId);
+                    if (!task) return <div ref={provided.innerRef} {...provided.draggableProps} />;
+                    return (
+                        <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            style={{ ...provided.draggableProps.style, zIndex: 9999 }}
+                        >
+                            <TaskCardContent
+                                task={task}
+                                isReadOnly={isReadOnly}
+                                isDragging={snapshot.isDragging}
+                                dragHandleProps={provided.dragHandleProps}
+                                onSelectTask={onSelectTask}
+                            />
+                        </div>
+                    );
+                }}
+            >
                 {(provided, snapshot) => (
                     <div
                         {...provided.droppableProps}
