@@ -1,0 +1,38 @@
+name: Mirror to Azure DevOps
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-to-ado-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: Push master to ADO
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push master to Azure DevOps
+        env:
+          ADO_PAT: ${{ secrets.ADO_PAT }}
+          ADO_REPO_URL: https://dev.azure.com/le-cogito/HomelabSandbox/_git/Lecogito.Component.Os
+        run: |
+          if [ -z "$ADO_PAT" ]; then
+            echo "::error::ADO_PAT secret is missing. Add a GitHub Actions secret named ADO_PAT with Azure DevOps Code (Read & Write) scope."
+            exit 1
+          fi
+
+          AUTH_HEADER="AUTHORIZATION: Basic $(printf ':%s' "$ADO_PAT" | base64 -w0)"
+          git -c "http.${ADO_REPO_URL}.extraheader=${AUTH_HEADER}" push "$ADO_REPO_URL" HEAD:refs/heads/master
