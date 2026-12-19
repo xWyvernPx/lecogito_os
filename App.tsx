@@ -8,6 +8,7 @@ import { DesktopIcon } from './features/desktop/components/DesktopIcon';
 import { WindowFrame } from './features/window-manager/components/WindowFrame';
 import { BootScreen } from './features/system/components/BootScreen';
 import { ShutdownScreen } from './features/system/components/ShutdownScreen';
+import { SleepScreen } from './features/system/components/SleepScreen';
 import { LoginScreen } from './features/system/components/LoginScreen';
 import { ContextMenu } from './features/os/components/ContextMenu';
 import { WidgetLayer } from './features/desktop/components/WidgetLayer';
@@ -15,6 +16,12 @@ import { useThemeManager } from './features/system/components/ThemeManager';
 import { WindowDrawer } from './features/os/components/WindowDrawer';
 import { CommandPalette } from './features/os/components/CommandPalette';
 import { ShortcutsSheet } from './features/os/components/ShortcutsSheet';
+import { useWindowUrl } from './features/os/hooks/use-window-url';
+import { BackgroundASMR } from './components/audio/BackgroundASMR';
+import { useCursorEffect } from './features/os/hooks/use-cursor-effect';
+import { CursorTrail } from './features/os/components/effects/CursorTrail';
+import { ClickRipple } from './features/os/components/effects/ClickRipple';
+import { IdleAnimation } from './features/os/components/effects/IdleAnimation';
 
 export function App() {
   const { 
@@ -24,6 +31,7 @@ export function App() {
     bootSystem,
     completeBoot,
     rebootSystem,
+    wakeSystem,
     windows, 
     icons, 
     selectedIconId, 
@@ -42,8 +50,16 @@ export function App() {
   } = useOSStore();
 
   useThemeManager();
+  useWindowUrl(spawnWindow);
+  useCursorEffect();
 
   const handleBackgroundClick = (e: React.MouseEvent) => {
+    // Wake system from sleep on any click
+    if (systemState === 'sleep') {
+      wakeSystem();
+      return;
+    }
+    
     setActiveMenu(null);
     selectIcon(null);
     closeContextMenu();
@@ -109,6 +125,10 @@ export function App() {
     return <ShutdownScreen onRestart={rebootSystem} />;
   }
 
+  if (systemState === 'sleep') {
+    return <SleepScreen />;
+  }
+
   const isLogin = systemState === 'login';
   const grogginess = Math.max(0, 40 - caffeineLevel); 
   const blurAmount = isLogin ? 20 : (grogginess * 0.1); 
@@ -128,6 +148,9 @@ export function App() {
       onClick={handleBackgroundClick}
       onContextMenu={handleBackgroundContextMenu}
     >
+      {/* Background ASMR Player */}
+      <BackgroundASMR />
+      
       <div className="absolute inset-0 transition-all duration-700" style={bgStyle}>
           <Wallpaper />
           <WidgetLayer />
@@ -175,6 +198,9 @@ export function App() {
             <WindowDrawer />
             <CommandPalette />
             <ShortcutsSheet />
+            <CursorTrail />
+            <ClickRipple />
+            <IdleAnimation />
             
             <div 
                 className="pointer-events-none fixed inset-0 z-[9998] bg-black transition-opacity duration-1000"

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AuthApi } from '../api/auth.api';
-import type { AuthRequest, AuthVerificationRequest, RefreshTokenRequest } from '@/types/api';
+import type { AuthRequest, AuthVerificationRequest, RefreshTokenRequest, SocialAuthRequest } from '@/types/api';
 
 // Query Keys
 export const authKeys = {
@@ -23,6 +23,17 @@ export const useLogin = () => {
 
   return useMutation({
     mutationFn: (request: AuthRequest) => AuthApi.login(request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: authKeys.me() });
+    },
+  });
+};
+
+export const useSocialLogin = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: SocialAuthRequest) => AuthApi.socialLogin(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },

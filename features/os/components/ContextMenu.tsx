@@ -2,7 +2,7 @@
 import React from 'react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { RefreshCw, FolderPlus, Settings, Trash2, ExternalLink, Edit2, Copy, Monitor, Clipboard, LayoutGrid, CheckSquare } from 'lucide-react';
+import { RefreshCw, FolderPlus, Settings, Trash2, ExternalLink, Edit2, Copy, Monitor, Clipboard, LayoutGrid, CheckSquare, MousePointer2 } from 'lucide-react';
 import { useOSStore } from '../stores/os-store';
 
 export const ContextMenu: React.FC = () => {
@@ -50,6 +50,12 @@ export const ContextMenu: React.FC = () => {
         label="Restore Desktop Icons" 
         icon={<RefreshCw size={14} />} 
         onClick={() => handleAction(() => resetDesktop())} 
+      />
+      <MenuDivider />
+      <MenuItem 
+        label="Change Mouse Icon" 
+        icon={<MousePointer2 size={14} />} 
+        onClick={() => handleAction(() => spawnWindow('cursor-picker'))} 
       />
       <MenuDivider />
       <MenuItem 

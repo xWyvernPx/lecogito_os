@@ -10,18 +10,19 @@ import {
   MessageSquare,
   Search,
   Settings,
-  Share,
   ChevronDown,
   Check,
   User,
   PenTool,
   Share2,
   Layers,
+  Pencil,
 } from "lucide-react";
 import { RetroBadge, RetroButton } from "../../../components/ui/retro-ui";
 import { AnimatePresence, motion } from "framer-motion";
 import { useOSStore } from "../../os/stores/os-store";
 import { ShareDialog } from "../../os/components/ShareDialog";
+import { buildWindowPath } from "../../os/hooks/use-window-url";
 import { useBlogSearch, useSeries, useCategories, useUsers } from "@/services";
 import {
   blogDtoToPost,
@@ -30,12 +31,14 @@ import {
   DEFAULT_BLOG_CRITERIA,
   type BlogPost,
 } from "./utils";
+import { BlogContentFacade } from './blog-content-facade';
 
 interface BlogArchiveProps {
   onBack: () => void;
   onCompose: () => void;
   onSettings?: () => void;
   onPostClick: (post: BlogPost) => void;
+  onEditPost?: (post: BlogPost) => void;
 }
 
 export const BlogArchive: React.FC<BlogArchiveProps> = ({
@@ -43,6 +46,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
   onCompose,
   onSettings,
   onPostClick,
+  onEditPost,
 }) => {
   const { currentUser } = useOSStore();
   const isAdmin = currentUser?.type === "admin";
@@ -123,7 +127,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
           title: "The Grand Archives",
           description:
             "Explore the latest scrolls and wisdom from the Cogito OS community.",
-          url: "https://designeros.app/blog",
+          url: `${window.location.origin}${buildWindowPath('blog') ?? '/blog'}`,
           image:
             "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=1000&auto=format&fit=crop",
         }}
@@ -198,13 +202,15 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
           )}
           <div className="h-6 w-px bg-stone-300" />
           <Search size={16} className="text-stone-400" />
-          <button
-            onClick={onSettings}
-            className="p-1 hover:bg-stone-200 rounded text-stone-400 hover:text-stone-600 transition-colors"
-            title="System Configuration"
-          >
-            <Settings size={16} />
-          </button>
+          {isAdmin && (
+            <button
+              onClick={onSettings}
+              className="p-1 hover:bg-stone-200 rounded text-stone-400 hover:text-stone-600 transition-colors"
+              title="System Configuration"
+            >
+              <Settings size={16} />
+            </button>
+          )}
           <RetroButton
             variant="primary"
             size="sm"
@@ -392,6 +398,16 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
                 onClick={() => onPostClick(post)}
                 className="group flex flex-col md:flex-row gap-6 py-6 border-b border-stone-100 hover:bg-stone-50 transition-colors cursor-pointer px-4 -mx-4 rounded-lg relative overflow-hidden"
               >
+                {/* Edit button — top-right, visible on hover */}
+                {onEditPost && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onEditPost(post); }}
+                    className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 px-2 py-1 bg-white border border-stone-300 rounded shadow-sm text-xs font-bold text-stone-600 hover:bg-stone-100 hover:border-stone-500 z-10"
+                    title="Edit this scroll"
+                  >
+                    <Pencil size={11} /> Edit
+                  </button>
+                )}
                 <div className="w-full md:w-48 aspect-video md:aspect-[4/3] bg-stone-200 rounded overflow-hidden shrink-0 border border-stone-200 shadow-sm group-hover:shadow-md transition-all">
                   {post.thumbnail ? (
                     <img
@@ -424,7 +440,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
                     {post.title}
                   </h3>
                   <p className="text-sm text-stone-600 line-clamp-2">
-                    {post.excerpt}
+                    {BlogContentFacade.toExcerpt(post.content ?? post.excerpt, post.contentType) || post.excerpt}
                   </p>
                   <div className="mt-auto pt-4 flex items-center gap-2 text-xs font-bold text-stone-500">
                     <div className="w-5 h-5 rounded-full bg-stone-200 flex items-center justify-center border border-stone-300">

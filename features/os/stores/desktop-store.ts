@@ -5,11 +5,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { DesktopIconDef, WidgetDef } from '@/types';
 import { INITIAL_ICONS, INITIAL_WIDGETS } from '@/config/desktop';
-import {
-    repositionIconsInViewport,
-    sortIconsInGrid,
-    type ViewportDimensions,
-} from '../utils/layout';
+import { repositionIconsInViewport, type ViewportDimensions } from '../utils/layout';
 import { idbStorage } from './idb-storage';
 
 // ---------------------------------------------------------------------------
@@ -31,6 +27,8 @@ export interface DesktopActions {
     resetDesktop: () => void;
     toggleWidget: (id: string) => void;
     moveWidget: (id: string, x: number, y: number) => void;
+    addWidget: (widget: WidgetDef) => void;
+    removeWidget: (id: string) => void;
 }
 
 export type DesktopStore = DesktopState & DesktopActions;
@@ -70,10 +68,9 @@ export const useDesktopStore = create<DesktopStore>()(
 
             sortIcons: () =>
                 set(state => ({
-                    icons: sortIconsInGrid(state.icons, {
-                        width: typeof window !== 'undefined' ? window.innerWidth : 1280,
-                        height: typeof window !== 'undefined' ? window.innerHeight : 720,
-                    }),
+                    icons: [...state.icons].sort((a, b) =>
+                        a.label.localeCompare(b.label)
+                    ),
                 })),
 
             resetDesktop: () =>
@@ -91,6 +88,18 @@ export const useDesktopStore = create<DesktopStore>()(
                     widgets: state.widgets.map(w =>
                         w.id === id ? { ...w, x, y } : w
                     ),
+                })),
+
+            addWidget: (widget) =>
+                set(state => ({
+                    widgets: state.widgets.some(w => w.id === widget.id)
+                        ? state.widgets.map(w => w.id === widget.id ? { ...w, isOpen: true } : w)
+                        : [...state.widgets, widget],
+                })),
+
+            removeWidget: (id) =>
+                set(state => ({
+                    widgets: state.widgets.filter(w => w.id !== id),
                 })),
         }),
         {

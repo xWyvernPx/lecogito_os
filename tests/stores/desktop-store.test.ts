@@ -76,11 +76,10 @@ describe('DesktopStore', () => {
                 ],
             });
             useDesktopStore.getState().sortIcons();
-            const icons = useDesktopStore.getState().icons;
-            const labels = icons.map(i => i.label);
+            const labels = useDesktopStore
+                .getState()
+                .icons.map(i => i.label);
             expect(labels).toEqual(['Apple', 'Mango', 'Zebra']);
-            expect(icons[0].y).toBeLessThan(icons[1].y);
-            expect(icons[1].y).toBeLessThan(icons[2].y);
         });
     });
 

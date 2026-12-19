@@ -1,0 +1,62 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  canonicalUrl?: string;
+  author?: string;
+  datePublished: string;
+  dateModified?: string;
+  category?: string;
+  tags?: string[];
+}
+
+const {
+  title,
+  description,
+  ogImage,
+  canonicalUrl = Astro.url.href,
+  author = 'Phong',
+  datePublished,
+  dateModified,
+  category,
+  tags = [],
+} = Astro.props;
+
+const siteUrl = Astro.site?.toString() ?? 'http://localhost:4321';
+
+const articleJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description: description,
+  image: ogImage ? (ogImage.startsWith('http') ? ogImage : `${siteUrl.replace(/\/$/, '')}${ogImage}`) : undefined,
+  author: {
+    '@type': 'Person',
+    name: author,
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'Cogito OS',
+    url: siteUrl,
+  },
+  datePublished: datePublished,
+  dateModified: dateModified ?? datePublished,
+  url: canonicalUrl,
+  keywords: tags.join(', '),
+  articleSection: category,
+};
+---
+
+<BaseLayout
+  title={`${title} | Cogito OS Blog`}
+  description={description}
+  ogImage={ogImage}
+  ogType="article"
+  canonicalUrl={canonicalUrl}
+  jsonLd={articleJsonLd}
+>
+  <slot />
+</BaseLayout>

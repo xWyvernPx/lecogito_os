@@ -30,11 +30,11 @@ export const UserSelectView: React.FC<UserSelectViewProps> = ({
                     const isGhost = selectedUser && !isSelected;
 
                     return (
-                        <div key={user.id} className="relative flex flex-col items-center">
+                        <div key={user.id} className="relative flex flex-col items-center group">
                             <button 
                                 onClick={() => handleUserClick(user)}
                                 className={`
-                                    group flex flex-col items-center gap-4 transition-all duration-300
+                                    flex flex-col items-center gap-4 transition-all duration-300
                                     ${isGhost ? 'opacity-30 scale-90 blur-[1px]' : 'opacity-100 scale-100'}
                                 `}
                             >
@@ -65,7 +65,7 @@ export const UserSelectView: React.FC<UserSelectViewProps> = ({
                             {!selectedUser && user.type !== 'guest' && (
                                 <button 
                                     onClick={(e) => { e.stopPropagation(); removeKnownUser(user.id); }}
-                                    className="absolute -top-1 -right-1 bg-stone-500/50 hover:bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-all backdrop-blur-md"
+                                    className="absolute top-0 right-0 bg-black/40 hover:bg-red-500 text-white p-1 rounded-full opacity-60 hover:opacity-100 transition-all backdrop-blur-md"
                                 >
                                     <X size={12} />
                                 </button>

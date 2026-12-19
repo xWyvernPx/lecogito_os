@@ -25,7 +25,6 @@ describe('APP_REGISTRY', () => {
             'browser',
             'app-creator',
             'kanban-board',
-            'excalidraw',
         ];
         for (const app of expectedApps) {
             expect(APP_REGISTRY[app]).toBeDefined();

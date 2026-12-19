@@ -108,7 +108,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
                                 <p className="text-[10px] text-white/70">Cogito Media Player</p>
                             </div>
                         </div>
-                        <button aria-label="Open Externally" className="text-white/80 hover:text-white flex flex-col items-center gap-1">
+                        <button className="text-white/80 hover:text-white flex flex-col items-center gap-1">
                             <ExternalLink size={16} />
                             <span className="text-[9px]">Open</span>
                         </button>
@@ -121,7 +121,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
                         <div className="bg-[#1d1d1d]/95 backdrop-blur-md text-white p-3 rounded-lg border border-white/10 shadow-2xl flex flex-col gap-2">
                             <div className="flex justify-between items-center mb-1">
                                 <span className="text-xs font-bold text-stone-300">Video khác</span>
-                                <button onClick={() => setShowSuggestions(false)} className="hover:bg-white/10 p-1 rounded" aria-label="Close Suggestions">
+                                <button onClick={() => setShowSuggestions(false)} className="hover:bg-white/10 p-1 rounded">
                                     <X size={14} />
                                 </button>
                             </div>
@@ -148,7 +148,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
                                     </div>
                                 </div>
                             </div>
-                            <button aria-label="Next Suggestions" className="absolute right-0 top-1/2 -translate-y-1/2 bg-black/50 p-1 rounded-l hover:bg-black">
+                            <button className="absolute right-0 top-1/2 -translate-y-1/2 bg-black/50 p-1 rounded-l hover:bg-black">
                                 <ChevronRight size={16} />
                             </button>
                         </div>
@@ -159,7 +159,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
                 {!isPlaying && !showSuggestions && (
                     <button 
                         onClick={togglePlay}
-                        aria-label="Play Video"
                         className="absolute z-10 w-16 h-16 bg-black/50 hover:bg-os-accent rounded-full flex items-center justify-center transition-colors backdrop-blur-sm border-2 border-white/20"
                     >
                         <Play size={32} fill="white" className="text-white ml-1" />
@@ -172,7 +171,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
                 {/* Play/Pause */}
                 <button 
                     onClick={togglePlay}
-                    aria-label={isPlaying ? "Pause" : "Play"}
                     className="w-8 h-8 flex items-center justify-center bg-white border border-stone-300 rounded-full hover:border-os-accent hover:text-os-accent shadow-sm transition-all"
                 >
                     {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-0.5" />}
@@ -180,14 +178,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
 
                 {/* Volume */}
                 <div className="flex items-center gap-2 group">
-                    <button onClick={toggleMute} aria-label={isMuted ? "Unmute" : "Mute"} className="text-stone-600 hover:text-stone-900">
+                    <button onClick={toggleMute} className="text-stone-600 hover:text-stone-900">
                         {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
                     </button>
                     <input 
                         type="range" 
                         min="0" max="1" step="0.1"
                         value={isMuted ? 0 : volume}
-                        aria-label="Volume"
                         onChange={(e) => {
                             const val = parseFloat(e.target.value);
                             setVolume(val);
@@ -205,7 +202,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
                         <input 
                             type="range" 
                             min="0" max="100" 
-                            aria-label="Seek Video"
                             value={progress}
                             onChange={handleSeek}
                             className="w-full h-1.5 bg-stone-300 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-stone-800 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:shadow-sm hover:[&::-webkit-slider-thumb]:scale-125 transition-all"
@@ -221,19 +217,18 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ win, contentItem }) =>
                 {/* Right Controls */}
                 <div className="flex items-center gap-3">
                     <div className="flex gap-1">
-                        <button className="p-1 hover:bg-stone-200 rounded text-stone-500" aria-label="Skip Back"><SkipBack size={14}/></button>
-                        <button className="p-1 hover:bg-stone-200 rounded text-stone-500" aria-label="Skip Forward"><SkipForward size={14}/></button>
+                        <button className="p-1 hover:bg-stone-200 rounded text-stone-500"><SkipBack size={14}/></button>
+                        <button className="p-1 hover:bg-stone-200 rounded text-stone-500"><SkipForward size={14}/></button>
                     </div>
                     
                     <button 
                         onClick={changeSpeed}
-                        aria-label="Change Speed"
                         className="bg-white px-2 py-0.5 border border-stone-300 rounded text-[10px] font-bold text-stone-700 hover:bg-stone-100 min-w-[32px]"
                     >
                         {playbackRate}x
                     </button>
 
-                    <button className="text-stone-500 hover:text-stone-900" aria-label="Fullscreen">
+                    <button className="text-stone-500 hover:text-stone-900">
                         <Maximize size={16} />
                     </button>
                 </div>

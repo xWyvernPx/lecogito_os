@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { IconType } from '../../types';
 import { DESIGN_TOKENS } from '../../theme/design-tokens';
@@ -70,35 +69,70 @@ export const AVAILABLE_ICONS = {
   toolbox: '/assets/icons/toolbox.svg',
   trashCan: '/assets/icons/trash-can.svg',
   userFemale: '/assets/icons/user-female.svg',
+  trolley: '/assets/icons/trolley.png',
+  kanban: '/assets/icons/clipboard.png',
+  nameTag: '/assets/icons/name-tag.png',
+  myComputer: '/assets/icons/home-office.png',
+  journal: '/assets/icons/journal.png',
+  paint: '/assets/icons/paint.png',
+  suitecase: '/assets/icons/suitcase.png',
+  storybook: '/assets/icons/storytelling.png',
+  monitoring: '/assets/icons/monitoring.png',
+  vault: '/assets/icons/safe.png',
 } as const;
 
 export const HandDrawnIcon: React.FC<HandDrawnIconProps> = ({ type, size = 48, className = '' }) => {
   const [svgContent, setSvgContent] = useState<string | null>(null);
   const externalIconPath = AVAILABLE_ICONS[type];
 
-  // Load external SVG if available, with caching
   useEffect(() => {
-    if (!externalIconPath) return;
+    // If no path, or if it's an image file (like PNG), do NOT fetch as text
+    if (!externalIconPath || externalIconPath.endsWith('.png')) {
+      return;
+    }
 
-    // Check cache first
     const cached = iconCache.get(externalIconPath);
     if (cached) {
       setSvgContent(cached);
       return;
     }
 
-    // Fetch and cache
+    // Fetch and cache ONLY for SVGs
     fetch(externalIconPath)
       .then(res => res.text())
       .then(svg => {
-        iconCache.set(externalIconPath, svg);
-        setSvgContent(svg);
+        // Extra safety check: ensure it actually looks like an SVG before setting it
+        if (svg.trim().startsWith('<svg')) {
+          iconCache.set(externalIconPath, svg);
+          setSvgContent(svg);
+        } else {
+          setSvgContent(null);
+        }
       })
       .catch(() => {
         // Fallback to inline SVG on error
         setSvgContent(null);
       });
   }, [externalIconPath]);
+
+  console.log(`[Debug] Rendering icon: ${type} (size: ${size}px)`);
+  if (externalIconPath && externalIconPath.endsWith('.png')) {
+    return (
+      <img
+        src={externalIconPath}
+        alt={type}
+        className={className}
+        draggable={false} 
+        style={{
+          width: size,
+          height: size,
+          objectFit: 'contain',
+          userSelect: 'none', // Prevents selection
+          WebkitUserDrag: 'none' 
+        }}
+      />
+    );
+  }
 
   // Use external SVG if loaded
   if (externalIconPath && svgContent) {
@@ -117,22 +151,6 @@ export const HandDrawnIcon: React.FC<HandDrawnIconProps> = ({ type, size = 48, c
             /<svg/,
             `<svg width="${size}" height="${size}" style="width: ${size}px; height: ${size}px;"`
           )
-        }}
-      />
-    );
-  }
-
-  // Handle PNG files separately
-  if (externalIconPath && externalIconPath.endsWith('.png')) {
-    return (
-      <img
-        src={externalIconPath}
-        alt=""
-        className={className}
-        style={{
-          width: size,
-          height: size,
-          objectFit: 'contain'
         }}
       />
     );

@@ -1,16 +1,30 @@
 
-import React, { useState } from 'react';
-import { User, Globe, Github, List, ChevronLeft, ChevronRight, Share2, Copy, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { User, Globe, Github, List, ChevronLeft, ChevronRight, Share2, Copy, Check, Pencil } from 'lucide-react';
 import { useProjects } from '../projects/hooks/use-projects'; 
 import { useProjectDetailLogic } from '../projects/hooks/use-project-view';
 import { RichTextRenderer } from '../projects/components/RichTextRenderer';
 import { WindowDef, ContentItem } from '../../types';
 import { RetroBadge, RetroButton, LoadingState, ErrorState } from '../../components/ui/retro-ui';
 import { ShareDialog } from '../os/components/ShareDialog';
+import { useOSStore } from '../os/stores/os-store';
+import { useWindowStore } from '../os/stores/window-store';
+import { buildWindowPath } from '../os/hooks/use-window-url';
+import { BlogContentRenderer } from './blog/components/BlogContentRenderer';
 
 interface ProjectDetailProps {
     win: WindowDef;
     contentItem: ContentItem;
+}
+
+function isValidUrl(url?: string | null): boolean {
+    if (!url) return false;
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+        return false;
+    }
 }
 
 const CopyButton: React.FC<{ text: string }> = ({ text }) => {
@@ -57,6 +71,19 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
         getProjectTypeColor
     } = useProjectDetailLogic(win, contentItem.projectId);
 
+    // Admin
+    const { currentUser, spawnWindow } = useOSStore();
+    const isAdmin = currentUser?.type === 'admin';
+
+    // Sync window URL path to this project so the address bar updates
+    useEffect(() => {
+        if (!project) return;
+        useWindowStore.getState().updateWindow(win.id, { currentPath: String(project.id) });
+        return () => {
+            useWindowStore.getState().updateWindow(win.id, { currentPath: undefined });
+        };
+    }, [win.id, project?.id]);
+
     if (isLoading) return <LoadingState message="LOADING PROJECT DATA..." />;
     if (isError || !project) return <ErrorState message="FAILED TO LOAD PROJECT" />;
 
@@ -69,7 +96,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                     title: project.name,
                     description: project.description || `Check out ${project.name} on Cogito OS.`,
                     image: project.thumbnailUrl,
-                    url: `https://designeros.app/projects/${project.id}`
+                    url: `${window.location.origin}${buildWindowPath('projects', String(project.id)) ?? `/projects/${project.id}`}`
                 }}
             />
 
@@ -107,6 +134,19 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                      >
                         Back to Gallery
                      </button>
+                     {isAdmin && (
+                         <RetroButton
+                             variant="secondary"
+                             size="sm"
+                             icon={<Pencil size={12} />}
+                             onClick={() => spawnWindow('project-editor', {
+                                 title: `EDIT_${project.name.toUpperCase()}.EXE`,
+                                 content: [{ type: 'project-editor', editProjectId: project.id }],
+                             })}
+                         >
+                             Edit
+                         </RetroButton>
+                     )}
                  </div>
             </div>
 
@@ -156,7 +196,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                                         <div className="w-8 h-8 rounded-full bg-os-accent flex items-center justify-center text-white border border-black">
                                             <User size={16} />
                                         </div>
-                                        <span className="font-bold text-stone-700">Design Team</span>
+                                        <span className="font-bold text-stone-700">{"Thanh Phong"}</span>
                                     </div>
                                     <span className="text-stone-300">|</span>
                                     <span className="text-stone-500">{new Date(project.lastModifiedDate || Date.now()).toLocaleDateString()}</span>
@@ -171,11 +211,16 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                         </div>
 
                         {/* Rich Text Content */}
-                        <RichTextRenderer blocks={blocks} />
-                        
+                        {/* <RichTextRenderer blocks={blocks} /> */}
+                        <article className="markdown-content">
+                            <BlogContentRenderer
+                                content={project.detail}
+                                contentType={'BLOCK'}
+                            />
+                        </article>
                         {/* Footer Actions */}
                         <div className="mt-16 pt-8 border-t border-stone-200 flex flex-wrap gap-4">
-                                {project.demoUrl && (
+                                {isValidUrl(project.demoUrl) && (
                                     <div className="flex gap-2">
                                         <RetroButton 
                                             onClick={() => window.open(project.demoUrl, '_blank')}
@@ -183,10 +228,10 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                                         >
                                             View Live Demo
                                         </RetroButton>
-                                        <CopyButton text={project.demoUrl} />
+                                        <CopyButton text={project.demoUrl!} />
                                     </div>
                                 )}
-                                {project.sourceUrl && (
+                                {isValidUrl(project.sourceUrl) && (
                                     <div className="flex gap-2">
                                         <RetroButton 
                                             variant="secondary"
@@ -195,7 +240,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ win, contentItem }
                                         >
                                             View Source Code
                                         </RetroButton>
-                                        <CopyButton text={project.sourceUrl} />
+                                        <CopyButton text={project.sourceUrl!} />
                                     </div>
                                 )}
                         </div>

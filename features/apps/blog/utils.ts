@@ -14,10 +14,10 @@ export interface BlogPost {
     thumbnail?: string;
     readTime: string;
     content?: string;
+    contentType?: string;
     serieId?: string;
     uuid: string;
     viewCount?: number;
-    format?: 'markdown' | 'excalidraw';
 }
 
 export interface Serie {
@@ -42,9 +42,9 @@ export const blogDtoToPost = (dto: BlogDto): BlogPost => {
         thumbnail: dto.thumbnailUrl || undefined,
         readTime: estimateReadTime(dto.content),
         content: dto.content,
+        contentType: dto.contentType,
         serieId: dto.serie?.uuid,
         viewCount: dto.viewCount,
-        format: dto.contentType === 'EXCALIDRAW' ? 'excalidraw' : 'markdown',
     };
 };
 

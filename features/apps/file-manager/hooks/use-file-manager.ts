@@ -107,11 +107,6 @@ export const useFileManager = (contentItem: ContentItem) => {
                         { type: 'p', text: node.content || '(Empty file)' }
                     ]
                 });
-            } else if (name.match(/\.(excalidraw)$/i)) {
-                spawnWindow(`excalidraw-${Date.now()}`, {
-                    title: name,
-                    content: [{ type: 'excalidraw', text: node.content }]
-                });
             } else {
                 toast.warning(`I refuse to open ${name}. It looks suspicious.`);
             }

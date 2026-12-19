@@ -1,0 +1,38 @@
+trigger:
+  - main
+  - master
+  - develop
+
+pool:
+  name: 'Homelab-agent'
+
+variables:
+  - group: cloudflare-creds
+
+steps:
+  - script: |
+      curl -fsSL https://bun.sh/install | bash
+      echo "##vso[task.prependpath]$HOME/.bun/bin"
+    displayName: 'Install Bun'
+
+  - script: |
+      bun install
+      cd astro && bun install
+    displayName: 'Install Workspace Dependencies'
+
+  - script: |
+      export VITE_API_URL="https://lecogito.wyvernp.id.vn/api/v1"
+      bun run build
+    displayName: 'Build Project'
+
+  - script: |
+      # Check where your files actually ended up. 
+      # Since your build script runs Vite and Astro separately, 
+      # ensure the final output is in the folder you specify below.
+      bunx wrangler pages deploy ./dist \
+        --project-name=$(CLOUDFLARE_LUMIERE_PROJECT_NAME) \
+        --branch=$(Build.SourceBranchName)
+    displayName: 'Deploy to Cloudflare'
+    env:
+      CLOUDFLARE_API_TOKEN: $(CLOUDFLARE_API_TOKEN)
+      CLOUDFLARE_ACCOUNT_ID: $(CLOUDFLARE_ACCOUNT_ID)

@@ -20,7 +20,6 @@ export const ActivitiesMenu: React.FC<ActivitiesMenuProps> = ({ activeMenu, setA
     <div className="relative">
       <button 
           onClick={() => setActiveMenu(activeMenu === 'activities' ? null : 'activities')}
-          aria-label="Activities Menu"
           className={`h-6 px-3 flex items-center gap-2 border border-transparent hover:bg-os-bg rounded transition-colors ${activeMenu === 'activities' ? 'bg-os-bg' : ''}`}
       >
           <Command size={14} className="text-os-accent" />

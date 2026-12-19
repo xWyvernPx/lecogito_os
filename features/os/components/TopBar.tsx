@@ -43,7 +43,6 @@ export const TopBar: React.FC = () => {
       <div className="absolute left-1/2 -translate-x-1/2 hidden sm:block" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={() => setActiveMenu(activeMenu === 'calendar' ? null : 'calendar')}
-          aria-label="Open Calendar"
           className={`font-bold text-sm select-none text-os-text px-3 py-1 rounded transition-colors ${activeMenu === 'calendar' ? 'bg-os-bg border border-os-border' : 'hover:bg-os-bg border border-transparent'}`}
         >
           {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

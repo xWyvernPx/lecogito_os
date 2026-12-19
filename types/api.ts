@@ -109,6 +109,7 @@ export interface CommentDto {
 export interface ProjectDto {
   id: number;
   name: string;
+  slug: string;
   description: string;
   detail: string;
   thumbnailUrl: string;
@@ -141,6 +142,21 @@ export interface BlogSearchCriteria {
 
 export interface AuthRequest {
   email: string;
+}
+
+export type SocialAuthProvider = 'github' | 'google';
+
+export interface SocialAuthRequest {
+  provider: SocialAuthProvider;
+  code?: string;
+  credential?: string;
+  codeVerifier?: string;
+  redirectUri?: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
+  avatarUrl?: string;
 }
 
 export interface AuthVerificationRequest {
@@ -199,6 +215,88 @@ export interface PresignedUrlDto {
   tags: string;
 }
 
+// ==================== Kanban Types ====================
+
+export type KanbanStage = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'REVIEW' | 'DONE';
+export type KanbanPriority = 'HIGH' | 'MEDIUM' | 'LOW';
+export type KanbanSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+export type KanbanHistoryEventType =
+  | 'CREATE'
+  | 'GENERAL_UPDATE'
+  | 'DELETE'
+  | 'MOVE_STAGE'
+  | 'CHANGE_PRIORITY'
+  | 'CHANGE_SEVERITY'
+  | 'CHANGE_REMAINING_TIME'
+  | 'SYNC_SPENT_TIME';
+
+export interface DefaultCreationTaskDto {
+  title: string;
+  priority: KanbanPriority;
+  severity: KanbanSeverity;
+}
+
+export interface TaskSpentTimeSyncRequest {
+  spentTime: string; // ISO-8601 duration, e.g. "PT2H30M"
+}
+
+export interface TaskRemainingTimeUpdateRequest {
+  /** Note: API field has a typo ("remaningTime"), matched intentionally */
+  remaningTime: string; // ISO-8601 duration, e.g. "PT1H"
+}
+
+export interface TaskEstimateTimeSetRequest {
+  estimateTime: string; // ISO-8601 duration, e.g. "PT4H"
+}
+
+export interface TaskHistoryQuery {
+  pageIndex?: number;
+  pageSize?: number;
+  sort?: string[];
+  totalRows?: number;
+  taskId?: number;
+  eventType?: KanbanHistoryEventType;
+}
+
+/** Query params for GET /api/v1/kanban/tasks */
+export interface TaskBoardQuery {
+  pageIndex?: number;
+  pageSize?: number;
+  sort?: string[];
+  totalRows?: number;
+  stage?: KanbanStage;
+  fromTime?: string;
+  toTime?: string;
+}
+
+/** Java Duration object as returned in TaskDto */
+export interface JavaDurationObject {
+  seconds: number;
+  zero?: boolean;
+  negative?: boolean;
+  positive?: boolean;
+}
+
+/** Task as returned by GET /api/v1/kanban/tasks and GET /api/v1/kanban/task/{id} */
+export interface TaskDto {
+  id: number;
+  title: string;
+  priority: KanbanPriority;
+  severity: KanbanSeverity;
+  stage: KanbanStage;
+  description?: string;
+  estimatedTime?: JavaDurationObject;
+  remainingTime?: JavaDurationObject;
+  spentTime?: JavaDurationObject;
+  relatedBlogPost?: {
+    id: number;
+    uuid: string;
+    title: string;
+    slug?: string;
+  };
+  deleted?: boolean;
+}
+
 
 // ==================== Life Event Types ====================
 
@@ -250,6 +348,38 @@ export interface LifeEventDto {
   published: boolean;
   createdDate?: string;
   lastModifiedDate?: string;
+}
+
+// ==================== AI Review Types ====================
+
+export interface Review {
+  id: string;
+  postId: number;
+  blockId: string;
+  issue: string;
+  suggestions: string[];
+  severity: 'info' | 'warning' | 'error';
+  aiGeneratedAt: string;
+  resolved?: boolean;
+}
+
+export interface ReviewThread {
+  reviewId: string;
+  replies: ReviewReply[];
+}
+
+export interface ReviewReply {
+  id: string;
+  content: string;
+  role: 'user' | 'assistant';
+  createdAt: string;
+}
+
+export interface ReviewCorrection {
+  id: string;
+  reviewId: string;
+  userFeedback: string;
+  context: string;
 }
 
 // ==================== API Error response ====================

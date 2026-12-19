@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: 'About Phong',
+  url: Astro.url.href,
+  mainEntity: {
+    '@type': 'Person',
+    name: 'Phong',
+    jobTitle: 'Software Engineer',
+    description: 'Software engineer passionate about product engineering, distributed systems, and building great developer experiences.',
+  },
+};
+---
+
+<BaseLayout
+  title="About | Cogito OS"
+  description="Software engineer passionate about product engineering, distributed systems, and building great developer experiences."
+  jsonLd={jsonLd}
+>
+  <div class="max-w-3xl mx-auto px-4 py-12">
+    <nav class="text-xs mb-6 opacity-60 font-mono">
+      <a href="/" class="no-underline hover:underline" style="color: inherit;">home</a>
+      {' / '}
+      <span>about</span>
+    </nav>
+
+    <h1 class="text-4xl font-black mb-8" style="font-family: var(--font-family-mono);">/ about</h1>
+
+    <!-- Bio card -->
+    <div class="border-2 p-6 mb-8"
+      style="border-color: var(--color-os-border); background-color: var(--color-os-window); box-shadow: var(--shadow-retro-md);">
+      <div class="flex items-start gap-4">
+        <div class="w-16 h-16 border-2 flex-shrink-0 flex items-center justify-center font-black text-2xl"
+          style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);">
+          P
+        </div>
+        <div>
+          <h2 class="text-xl font-black mb-1">Phong</h2>
+          <p class="text-sm opacity-70 font-mono">Software Engineer</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- About content -->
+    <div class="prose prose-sm md:prose-base max-w-none
+      prose-headings:font-black prose-headings:font-mono
+      prose-a:text-[var(--color-os-accent)]">
+
+      <h2>Background</h2>
+      <p>
+        I'm a software engineer with a passion for building products that people actually use.
+        I care deeply about the intersection of engineering quality and product outcomes.
+      </p>
+
+      <h2>What I write about</h2>
+      <ul>
+        <li><strong>Product Engineering</strong> — bridging the gap between code and customer value</li>
+        <li><strong>System Architecture</strong> — patterns for scalable distributed systems</li>
+        <li><strong>Building in Public</strong> — the messy reality of shipping software</li>
+      </ul>
+
+      <h2>What I build</h2>
+      <p>
+        I like to build things — from interactive web apps to developer tools and AI experiments.
+        Check out my <a href="/portfolio">portfolio</a> for a selection of recent projects.
+      </p>
+
+      <h2>Cogito OS</h2>
+      <p>
+        This site is built with a dual-app architecture: Astro for the SEO-optimized public pages
+        you're reading right now, and a Vite/React SPA for the interactive <a href="/app">OS experience</a>.
+      </p>
+    </div>
+
+    <!-- CTA links -->
+    <div class="flex flex-wrap gap-3 mt-8 pt-6 border-t-2" style="border-color: var(--color-os-border);">
+      <a href="/blog" class="px-4 py-2 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5"
+        style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);">
+        Read My Blog
+      </a>
+      <a href="/portfolio" class="px-4 py-2 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5"
+        style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm);">
+        View Portfolio
+      </a>
+      <a href="/contact" class="px-4 py-2 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5 opacity-70"
+        style="border-color: var(--color-os-border);">
+        Get in Touch
+      </a>
+    </div>
+  </div>
+</BaseLayout>

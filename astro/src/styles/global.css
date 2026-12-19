@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* Google Fonts are loaded via <link> in BaseLayout.astro (non-blocking) */
+
+/* Tailwind v4 @theme is the single source of truth for design tokens.
+   These also become --color-* / --shadow-* custom properties automatically. */
+@theme {
+  --color-os-bg: #e8e4d9;
+  --color-os-window: #fdfdfd;
+  --color-os-accent: #ff7e33;
+  --color-os-accent-hover: #e0651e;
+  --color-os-accent-border: #c2410c;
+  --color-os-text: #121212;
+  --color-os-border: #121212;
+  --color-os-dim: rgba(0, 0, 0, 0.5);
+  --color-status-success: #22c55e;
+  --color-status-error: #ef4444;
+  --color-status-warning: #eab308;
+  --color-status-info: #3b82f6;
+  --shadow-retro-sm: 2px 2px 0 0 #121212;
+  --shadow-retro-md: 4px 4px 0 0 #121212;
+  --shadow-retro-lg: 6px 6px 0 0 #121212;
+  --font-family-sans: 'Inter', sans-serif;
+  --font-family-mono: 'Courier Prime', monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-os-bg);
+    color: var(--color-os-text);
+    font-family: var(--font-family-sans);
+  }
+}

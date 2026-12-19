@@ -1,0 +1,133 @@
+---
+import { getCollection, render } from 'astro:content';
+import PortfolioLayout from '../../layouts/PortfolioLayout.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects', ({ data }) => !data.draft);
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+
+const formattedDate = new Date(project.data.date).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+});
+---
+
+<PortfolioLayout
+  title={project.data.title}
+  description={project.data.description}
+  ogImage={project.data.thumbnail}
+  projectUrl={project.data.demoUrl}
+  projectType={project.data.type}
+  canonicalUrl={Astro.url.href}
+>
+  <div class="max-w-3xl mx-auto px-4 py-12">
+    <!-- Breadcrumb -->
+    <nav class="text-xs mb-6 opacity-60 font-mono">
+      <a href="/" class="no-underline hover:underline" style="color: inherit;">home</a>
+      {' / '}
+      <a href="/portfolio" class="no-underline hover:underline" style="color: inherit;">portfolio</a>
+      {' / '}
+      <span>{project.id}</span>
+    </nav>
+
+    <!-- Project header -->
+    <header class="mb-8">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="text-xs font-black px-2 py-1 border-2 text-white"
+          style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);">
+          {project.data.type.replace(/_/g, ' ')}
+        </span>
+        {project.data.featured && (
+          <span class="text-xs font-bold px-2 py-1 border"
+            style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+            ★ Featured
+          </span>
+        )}
+        <span class="text-xs opacity-60">{formattedDate}</span>
+      </div>
+
+      <h1 class="text-3xl md:text-4xl font-black leading-tight mb-4">
+        {project.data.title}
+      </h1>
+
+      <p class="text-lg opacity-70 mb-6">{project.data.description}</p>
+
+      <!-- Action links -->
+      <div class="flex flex-wrap gap-3 pb-6 border-b-2" style="border-color: var(--color-os-border);">
+        {project.data.demoUrl && (
+          <a
+            href={project.data.demoUrl}
+            target={project.data.demoUrl.startsWith('/') ? '_self' : '_blank'}
+            rel="noopener noreferrer"
+            class="px-5 py-2 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5"
+            style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);"
+          >
+            Live Demo ↗
+          </a>
+        )}
+        {project.data.sourceUrl && (
+          <a
+            href={project.data.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-5 py-2 font-bold border-2 text-sm no-underline transition-transform hover:-translate-y-0.5"
+            style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm);"
+          >
+            View Source ↗
+          </a>
+        )}
+      </div>
+    </header>
+
+    <!-- Thumbnail -->
+    {project.data.thumbnail && (
+      <img
+        src={project.data.thumbnail}
+        alt={project.data.title}
+        class="w-full h-64 md:h-80 object-cover border-2 mb-8"
+        style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-md);"
+        width="800"
+        height="320"
+      />
+    )}
+
+    <!-- Project content -->
+    <div class="prose prose-sm md:prose-base max-w-none
+      prose-headings:font-black prose-headings:font-mono
+      prose-a:text-[var(--color-os-accent)] prose-a:underline
+      prose-code:bg-[var(--color-os-bg)] prose-code:px-1 prose-code:rounded
+      prose-pre:border-2 prose-pre:border-[var(--color-os-border)]">
+      <Content />
+    </div>
+
+    <!-- Tags -->
+    {project.data.tags && project.data.tags.length > 0 && (
+      <div class="flex flex-wrap gap-2 mt-8 pt-6 border-t-2" style="border-color: var(--color-os-border);">
+        {project.data.tags.map((tag) => (
+          <span class="text-xs px-2 py-1 border font-mono"
+            style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+            #{tag}
+          </span>
+        ))}
+      </div>
+    )}
+
+    <!-- Back link -->
+    <div class="mt-10">
+      <a
+        href="/portfolio"
+        class="inline-flex items-center gap-2 px-4 py-2 border-2 font-bold text-sm no-underline transition-transform hover:-translate-y-0.5"
+        style="border-color: var(--color-os-border); box-shadow: var(--shadow-retro-sm);"
+      >
+        ← Back to Portfolio
+      </a>
+    </div>
+  </div>
+</PortfolioLayout>

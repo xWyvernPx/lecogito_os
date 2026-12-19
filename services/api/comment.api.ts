@@ -7,13 +7,24 @@ import type {
 } from '@/types/api';
 
 export const CommentApi = {
-  // GET /api/v1/comment - Get comments by blog path
+  // GET /api/v1/comment - Get comments by path
   getByBlogPath: async (
     path: string,
     searchRequest: SearchRequest
   ): Promise<ApiListResponse<CommentDto>> => {
     const response = await apiClient.get<ApiListResponse<CommentDto>>('/comment', {
       params: { path, ...searchRequest },
+    });
+    return response.data;
+  },
+
+  // GET /api/v1/comment/blog/{blogId} - Get all comments for a blog
+  getByBlogId: async (
+    blogId: number,
+    searchRequest: SearchRequest
+  ): Promise<ApiListResponse<CommentDto>> => {
+    const response = await apiClient.get<ApiListResponse<CommentDto>>(`/comment/blog/${blogId}`, {
+      params: { ...searchRequest },
     });
     return response.data;
   },

@@ -1,0 +1,92 @@
+---
+const navLinks = [
+  { href: '/', label: 'Home' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/portfolio', label: 'Portfolio' },
+  { href: '/about', label: 'About' },
+];
+
+const currentPath = Astro.url.pathname;
+---
+
+<header
+  class="sticky top-0 z-50 border-b-2"
+  style="background-color: var(--color-os-bg); border-color: var(--color-os-border);"
+>
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <!-- Logo / Brand -->
+    <a
+      href="/"
+      class="font-bold text-xl flex items-center gap-2 tracking-tight no-underline"
+      style="color: var(--color-os-text); font-family: var(--font-family-mono);"
+    >
+      <span
+        class="inline-flex items-center justify-center w-8 h-8 border-2 text-sm font-black"
+        style="border-color: var(--color-os-border); background-color: var(--color-os-accent); box-shadow: var(--shadow-retro-sm);"
+      >C</span>
+      cogito_os
+    </a>
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden md:flex items-center gap-1">
+      {navLinks.map(({ href, label }) => (
+        <a
+          href={href}
+          class:list={[
+            'px-3 py-1.5 text-sm font-medium border-2 transition-all no-underline',
+            currentPath === href || (href !== '/' && currentPath.startsWith(href))
+              ? 'font-bold'
+              : 'hover:translate-y-[-1px]',
+          ]}
+          style={
+            currentPath === href || (href !== '/' && currentPath.startsWith(href))
+              ? `border-color: var(--color-os-border); background-color: var(--color-os-accent); color: var(--color-os-text); box-shadow: var(--shadow-retro-sm);`
+              : `border-color: transparent; color: var(--color-os-text); background-color: transparent;`
+          }
+        >
+          {label}
+        </a>
+      ))}
+
+      <!-- Enter App CTA -->
+      <a
+        href="/app"
+        class="ml-2 px-4 py-1.5 text-sm font-bold border-2 transition-all no-underline"
+        style="border-color: var(--color-os-border); background-color: var(--color-os-text); color: var(--color-os-bg); box-shadow: var(--shadow-retro-sm);"
+      >
+        Launch App →
+      </a>
+    </nav>
+
+    <!-- Mobile hamburger placeholder (CSS only toggle) -->
+    <label for="mobile-nav-toggle" class="md:hidden cursor-pointer p-2 border-2"
+      style="border-color: var(--color-os-border);">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </label>
+  </div>
+
+  <!-- Mobile navigation -->
+  <input type="checkbox" id="mobile-nav-toggle" class="sr-only peer" />
+  <div class="md:hidden hidden peer-checked:block border-t-2 px-4 py-3 space-y-1"
+    style="border-color: var(--color-os-border); background-color: var(--color-os-bg);">
+    {navLinks.map(({ href, label }) => (
+      <a
+        href={href}
+        aria-current={currentPath === href || (href !== '/' && currentPath.startsWith(href)) ? 'page' : undefined}
+        class="block px-3 py-2 text-sm font-medium border-2 no-underline"
+        style="border-color: var(--color-os-border); color: var(--color-os-text);"
+      >
+        {label}
+      </a>
+    ))}
+    <a
+      href="/app"
+      class="block px-3 py-2 text-sm font-bold border-2 no-underline mt-2"
+      style="border-color: var(--color-os-border); background-color: var(--color-os-text); color: var(--color-os-bg);"
+    >
+      Launch App →
+    </a>
+  </div>
+</header>

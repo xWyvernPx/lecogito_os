@@ -1,9 +1,11 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wifi, Volume2, Battery, Settings, Power, User, Coffee, MessageSquare, Layers, Globe, Keyboard } from 'lucide-react';
+import { Wifi, Volume2, Battery, Settings, Power, User, Coffee, MessageSquare, Layers, Globe, Keyboard, Edit2 } from 'lucide-react';
 import { MenuDropdown, MenuItem, MenuDivider, Bluetooth } from '@/features/os/top-bar/components/MenuPrimitives';
+import { ProfileEditModal } from '@/features/os/top-bar/components/ProfileEditModal';
 import { useTranslation } from '@/features/os/hooks/use-translation';
+import { useAudioVolume } from '@/features/os/hooks/use-audio-volume';
 import { WindowDef, UserProfile, Language } from '@/types';
 
 interface SystemTrayProps {
@@ -32,12 +34,22 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
   toggleShortcuts, shutdownSystem,
 }) => {
   const { t } = useTranslation();
+  const { globalVolume, setGlobalVolume } = useAudioVolume();
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Caffeine Color Logic
   const getCaffeineColor = () => {
       if (caffeineLevel > 60) return 'text-os-muted';
       if (caffeineLevel > 30) return 'text-orange-500';
       return 'text-red-500 animate-pulse';
+  };
+
+  // Handle volume slider click
+  const handleVolumeChange = (e: React.MouseEvent<HTMLDivElement>) => {
+    const slider = e.currentTarget;
+    const rect = slider.getBoundingClientRect();
+    const percent = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    setGlobalVolume(Math.round(percent));
   };
 
   return (
@@ -49,7 +61,6 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
                 onClick={() => spawnWindow('chatbot')}
                 className="text-os-text hover:text-os-accent transition-colors"
                 title="Open AI Chat Assistant"
-                aria-label="AI Chat Assistant"
             >
                 <MessageSquare size={16} />
             </button>
@@ -61,7 +72,6 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
                 onClick={toggleWindowDrawer}
                 className={`text-os-text hover:text-os-accent transition-colors ${isWindowDrawerOpen ? 'text-os-accent' : ''}`}
                 title={t('drawer.active_windows')}
-                aria-label="Toggle Window Drawer"
             >
                 <Layers size={16} />
                 {windows.filter(w => !w.isMinimized).length > 0 && (
@@ -76,7 +86,6 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
                 onClick={drinkCoffee}
                 className={`flex items-center gap-2 group ${getCaffeineColor()}`}
                 title="Caffeine Level (Click to Refill)"
-                aria-label="Refill Caffeine"
             >
                 <div className="relative">
                     <Coffee size={14} />
@@ -121,7 +130,6 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
  
        <button 
          onClick={() => setActiveMenu(activeMenu === 'system' ? null : 'system')}
-         aria-label="System Menu"
          className={`flex items-center gap-3 px-2 py-1 hover:bg-os-bg rounded border border-transparent text-os-text ${activeMenu === 'system' ? 'bg-os-bg' : ''}`}
        >
           <Wifi size={14} />
@@ -138,14 +146,27 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
              <MenuDropdown align="right">
                  <div className="px-4 py-3">
                      <div className="flex justify-between items-center mb-4">
-                         <span className="text-xs font-bold text-os-muted">
-                            {currentUser ? currentUser.name : t('system.guest')}
-                         </span>
-                         {currentUser && (
-                            <div className="w-5 h-5 rounded-full overflow-hidden border border-os-border">
-                                <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
-                            </div>
-                         )}
+                         <div className="flex-1">
+                             <span className="text-xs font-bold text-os-muted">
+                                {currentUser ? currentUser.name : t('system.guest')}
+                             </span>
+                         </div>
+                         <div className="flex items-center gap-2">
+                             {currentUser && (
+                                <button
+                                    onClick={() => setIsProfileModalOpen(true)}
+                                    className="p-1 hover:bg-os-bg transition-colors"
+                                    title="Edit profile"
+                                >
+                                    <Edit2 size={14} className="text-os-muted" />
+                                </button>
+                             )}
+                             {currentUser && (
+                                <div className="w-5 h-5 rounded-full overflow-hidden border border-os-border">
+                                    <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                                </div>
+                             )}
+                         </div>
                      </div>
                      
                      {/* Toggles */}
@@ -172,10 +193,16 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
                      <div className="mb-2">
                          <div className="flex justify-between text-[10px] font-bold mb-1 text-os-text">
                              <span>{t('system.volume')}</span>
-                             <span>75%</span>
+                             <span>{globalVolume}%</span>
                          </div>
-                         <div className="h-2 w-full bg-os-bg border border-os-border relative">
-                             <div className="absolute top-0 left-0 h-full w-3/4 bg-os-accent" />
+                         <div 
+                           className="h-2 w-full bg-os-bg border border-os-border relative cursor-pointer hover:bg-os-window transition-colors"
+                           onClick={handleVolumeChange}
+                         >
+                             <div 
+                               className="absolute top-0 left-0 h-full bg-os-accent transition-all"
+                               style={{ width: `${globalVolume}%` }}
+                             />
                          </div>
                      </div>
                  </div>
@@ -215,6 +242,13 @@ export const SystemTray: React.FC<SystemTrayProps> = ({
              </MenuDropdown>
          )}
        </AnimatePresence>
+
+       {/* Profile Edit Modal */}
+       <ProfileEditModal 
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+          currentUser={currentUser}
+       />
     </div>
   );
 };

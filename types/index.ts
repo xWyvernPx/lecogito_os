@@ -1,10 +1,11 @@
 export * from "./api"
 export * from "./ui/system"
+export * from "./cursor"
 
 import { ReactNode } from 'react';
 
 // --- System State ---
-export type SystemState = 'booting' | 'login' | 'running' | 'shutdown';
+export type SystemState = 'booting' | 'login' | 'running' | 'shutdown' | 'sleep';
 export type Theme = 'bone' | 'night' | 'seraph' | 'gruvbox';
 export type Language = 'en' | 'vi'; // Added Language Type
 
@@ -19,7 +20,7 @@ export interface UserProfile {
 }
 
 // --- Icons ---
-export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser' | 'kanban';
+export type IconType = 'folder' | 'file' | 'mail' | 'trash' | 'news' | 'image' | 'music' | 'video' | 'code' | 'terminal' | 'archive' | 'browser' | 'kanban' | string;
 
 export interface DesktopIconDef {
   id: string;
@@ -30,7 +31,7 @@ export interface DesktopIconDef {
 }
 
 // --- Widgets ---
-export type WidgetType = 'clock' | 'player';
+export type WidgetType = 'clock' | 'player' | 'kanban-timer';
 
 export interface WidgetDef {
   id: string;
@@ -62,7 +63,7 @@ export interface CalendarEvent {
 }
 
 // --- Window Content Types ---
-export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser' | 'app-creator' | 'kanban-board' | 'excalidraw';
+export type ContentType = 'h1' | 'h2' | 'p' | 'list' | 'table' | 'line' | 'button' | 'spacer' | 'terminal' | 'image' | 'collage' | 'stats' | 'image-generator' | 'hero' | 'quest-log' | 'widget-selector' | 'project-list' | 'project-detail' | 'project-editor' | 'blog-news' | 'conspiracy-map' | 'event-editor' | 'resume-viewer' | 'pixel-paint' | 'display-settings' | 'system-monitor' | 'file-manager' | 'chatbot' | 'video-player' | 'browser' | 'app-creator' | 'kanban-board' | 'cursor-picker' | 'excalidraw';
 
 export interface TableHeader {
   text: string;
@@ -120,9 +121,11 @@ export interface ContentItem {
   height?: number | string; // For Spacer or Image height
   alt?: string;
   projectId?: number; // For Project Detail
+  editProjectId?: number; // For Project Editor (edit mode)
   initialPath?: string; // For File Manager
   postId?: string; // For Blog
   view?: string; // For Blog
+  nodeId?: number; // For ConspiracyMap (timeline) deep links
 }
 
 // --- Window Definition ---
@@ -144,10 +147,13 @@ export interface WindowDef {
   isMinimized: boolean;
   isMaximized: boolean; // New: Fullscreen support
   workspace: number;
-  
+
   // Navigation State
   history: WindowHistoryItem[];
   historyIndex: number;
+
+  /** Sub-path for deep linking (e.g. post id '42' for /blog/42) */
+  currentPath?: string;
 }
 
 // --- Menu Types ---

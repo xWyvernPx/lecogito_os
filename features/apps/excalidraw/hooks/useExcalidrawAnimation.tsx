@@ -450,30 +450,3 @@ export const ExcalidrawFlowAnimationOverlay = ({ excalidrawAPI }: { excalidrawAP
         </div>
     );
 };
-
-export const EXCALIDRAW_WRAPPER_CSS = `
-    .excalidraw-wrapper svg {
-        display: inline-block;
-    }
-    .excalidraw-wrapper img, .excalidraw-wrapper svg, .excalidraw-wrapper video, .excalidraw-wrapper canvas, .excalidraw-wrapper audio, .excalidraw-wrapper iframe, .excalidraw-wrapper embed, .excalidraw-wrapper object {
-        display: inline-block;
-        vertical-align: baseline;
-    }
-`;
-
-/** Parse serialized Excalidraw scene JSON into Excalidraw initialData. */
-export const parseExcalidrawData = (raw?: string | null) => {
-    if (!raw) return null;
-    try {
-        const parsed = JSON.parse(raw);
-        return {
-            elements: parsed.elements || [],
-            appState: {
-                ...(parsed.appState || {}),
-                collaborators: new Map(),
-            },
-        };
-    } catch {
-        return null;
-    }
-};

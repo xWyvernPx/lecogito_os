@@ -1,0 +1,50 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  canonicalUrl?: string;
+  creatorName?: string;
+  projectUrl?: string;
+  projectType?: string;
+}
+
+const {
+  title,
+  description,
+  ogImage,
+  canonicalUrl = Astro.url.href,
+  creatorName = 'Phong',
+  projectUrl,
+  projectType,
+} = Astro.props;
+
+const siteUrl = Astro.site?.toString() ?? 'http://localhost:4321';
+
+const creativeWorkJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name: title,
+  description: description,
+  image: ogImage ? (ogImage.startsWith('http') ? ogImage : `${siteUrl.replace(/\/$/, '')}${ogImage}`) : undefined,
+  creator: {
+    '@type': 'Person',
+    name: creatorName,
+  },
+  url: projectUrl ?? canonicalUrl,
+  genre: projectType,
+};
+---
+
+<BaseLayout
+  title={`${title} | Cogito OS Portfolio`}
+  description={description}
+  ogImage={ogImage}
+  ogType="website"
+  canonicalUrl={canonicalUrl}
+  jsonLd={creativeWorkJsonLd}
+>
+  <slot />
+</BaseLayout>

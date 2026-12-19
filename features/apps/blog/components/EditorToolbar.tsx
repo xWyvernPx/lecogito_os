@@ -14,6 +14,7 @@ import {
     Plus,
     Minus,
     StickyNote,
+    Upload,
 } from 'lucide-react';
 
 interface TableConfig {
@@ -24,6 +25,10 @@ interface TableConfig {
 interface EditorToolbarProps {
     insertText: (before: string, after?: string) => void;
     insertTable: () => void;
+    insertCallout: (type?: string) => void;
+    calloutType: string;
+    setCalloutType: (type: string) => void;
+    onUploadMedia: () => void;
     showPreview: boolean;
     setShowPreview: (v: boolean) => void;
     showTableTool: boolean;
@@ -35,6 +40,10 @@ interface EditorToolbarProps {
 export const EditorToolbar: React.FC<EditorToolbarProps> = ({
     insertText,
     insertTable,
+    insertCallout,
+    calloutType,
+    setCalloutType,
+    onUploadMedia,
     showPreview,
     setShowPreview,
     showTableTool,
@@ -89,6 +98,13 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             title="Illusion (Image)"
         >
             <ImageIcon size={16} />
+        </button>
+        <button
+            onClick={onUploadMedia}
+            className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
+            title="Upload media files"
+        >
+            <Upload size={16} />
         </button>
 
         {/* Table tool */}
@@ -180,13 +196,35 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         </div>
 
         <div className="w-px h-5 bg-stone-300 mx-1" />
-        <button
-            onClick={() => insertText('> [!info] Title\n> ')}
-            className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
-            title="Insert Obsidian Callout"
-        >
-            <StickyNote size={14} /> Callout
-        </button>
+        <div className="flex items-center gap-2">
+            <select
+                value={calloutType}
+                onChange={e => setCalloutType(e.target.value)}
+                className="text-xs font-bold bg-white border border-stone-300 rounded px-2 py-1"
+                title="Callout type"
+            >
+                <option value="note">Note</option>
+                <option value="abstract">Abstract</option>
+                <option value="info">Info</option>
+                <option value="todo">Todo</option>
+                <option value="tip">Tip</option>
+                <option value="success">Success</option>
+                <option value="question">Question</option>
+                <option value="warning">Warning</option>
+                <option value="failure">Failure</option>
+                <option value="danger">Danger</option>
+                <option value="bug">Bug</option>
+                <option value="example">Example</option>
+                <option value="quote">Quote</option>
+            </select>
+            <button
+                onClick={() => insertCallout(calloutType)}
+                className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
+                title="Insert Callout block"
+            >
+                <StickyNote size={14} /> Callout
+            </button>
+        </div>
         <div className="w-px h-5 bg-stone-300 mx-1" />
         <button
             onClick={() => insertText('@')}
@@ -195,7 +233,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             <AtSign size={14} /> Mention
         </button>
         <button
-            onClick={() => insertText('[[')}
+            onClick={() => insertText('[')}
             className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
         >
             <Link2 size={14} /> Backlink

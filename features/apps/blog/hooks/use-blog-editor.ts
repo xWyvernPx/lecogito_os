@@ -1,14 +1,18 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
 import {
     useBlogSearch,
     useCategories,
     useCreateBlog,
+    useUpdateBlog,
     useSeries,
     useUsers,
     type BlogDto,
 } from '@/services';
+import type { BlogPost } from '../utils';
 import { DEFAULT_SEARCH_REQUEST } from '../utils';
+import { BlogContentFacade } from '../blog-content-facade';
+import { useEntityEditor } from '@/components/editor/use-entity-editor';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -24,6 +28,10 @@ export interface SuggestionState {
     triggerIdx: number;
 }
 
+type BlogSaveOverride = Partial<BlogDto> & {
+    categoryName?: string;
+};
+
 const EMPTY_SUGGESTION: SuggestionState = {
     type: null,
     query: '',
@@ -36,13 +44,14 @@ const EMPTY_SUGGESTION: SuggestionState = {
 // Hook
 // ---------------------------------------------------------------------------
 
-export function useBlogEditor(onPublish: () => void) {
+export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     // ── API data ────────────────────────────────────────────────────────
     const { data: categoriesData } = useCategories(DEFAULT_SEARCH_REQUEST);
     const { data: seriesData } = useSeries(DEFAULT_SEARCH_REQUEST);
     const { data: authorsData } = useUsers(DEFAULT_SEARCH_REQUEST);
     const { data: postsData } = useBlogSearch({}, DEFAULT_SEARCH_REQUEST);
     const { mutateAsync: createBlogAsync } = useCreateBlog();
+    const { mutateAsync: updateBlogAsync } = useUpdateBlog();
 
     const categories = useMemo(
         () => categoriesData?.rows?.map(cat => cat.name) || [],
@@ -55,15 +64,19 @@ export function useBlogEditor(onPublish: () => void) {
     );
     const posts = useMemo(() => postsData?.rows || [], [postsData]);
 
+    // ── Entity editor (uploads, blocknote, cover, title) ────────────────
+    const entity = useEntityEditor({
+        uploadPath: 'blogs/',
+        initialTitle: editPost?.title,
+        initialThumbnail: editPost?.thumbnail,
+    });
+
     // ── Form state ──────────────────────────────────────────────────────
-    const [title, setTitle] = useState('');
-    const [category, setCategory] = useState('');
-    const [serieId, setSerieId] = useState('');
+    const [category, setCategory] = useState(editPost?.category ?? '');
+    const [serieId, setSerieId] = useState(editPost?.serieId ?? '');
+    // markdown is derived from the editor (display/preview only)
     const [markdown, setMarkdown] = useState('');
-    const [thumbnail, setThumbnail] = useState<string | null>(null);
     const [showPreview, setShowPreview] = useState(true);
-    const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // ── Suggestion state ────────────────────────────────────────────────
     const [suggestion, setSuggestion] = useState<SuggestionState>(EMPTY_SUGGESTION);
@@ -73,48 +86,38 @@ export function useBlogEditor(onPublish: () => void) {
     const [showTableTool, setShowTableTool] = useState(false);
     const [tableConfig, setTableConfig] = useState({ rows: 3, cols: 3 });
 
-    // ── Drag state ──────────────────────────────────────────────────────
-    const [isDragging, setIsDragging] = useState(false);
+    // Callout state
+    const [calloutType, setCalloutType] = useState<
+        'note' | 'abstract' | 'info' | 'tip' | 'success' | 'question' | 'warning' | 'failure' | 'danger' | 'bug' | 'example' | 'quote'
+    >('note');
 
-    // Set default category when categories load
+    // Set default category when categories load (only if not pre-filled from editPost)
     useEffect(() => {
-        if (categories.length > 0 && !category) {
+        if (categories.length > 0 && !category && !editPost) {
             setCategory(categories[0]);
         }
-    }, [categories, category]);
+    }, [categories, category, editPost]);
 
-    // ── Helpers ─────────────────────────────────────────────────────────
+    useEffect(() => {
+        if (!entity.blocknote) return;
 
-    const updateCaretCoordinates = () => {
-        const textarea = textareaRef.current;
-        if (!textarea) return;
+        // Hydrate editor from editPost content (supports BLOCK JSON and legacy Markdown)
+        if (editPost?.content) {
+            BlogContentFacade.hydrate(entity.blocknote, editPost.content, editPost.contentType);
+        }
 
-        const { selectionEnd } = textarea;
-        const text = textarea.value.substring(0, selectionEnd);
-
-        const div = document.createElement('div');
-        const style = window.getComputedStyle(textarea);
-        Array.from(style).forEach(prop => {
-            // @ts-expect-error CSS style index access
-            div.style[prop] = style.getPropertyValue(prop);
+        // Keep markdown in sync for the preview pane
+        const unsubscribe = entity.blocknote.onChange(editor => {
+            setMarkdown(BlogContentFacade.toMarkdown(editor));
         });
 
-        div.style.position = 'absolute';
-        div.style.visibility = 'hidden';
-        div.style.whiteSpace = 'pre-wrap';
-        div.textContent = text;
+        return () => {
+            unsubscribe();
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [entity.blocknote]);
 
-        const span = document.createElement('span');
-        span.textContent = '|';
-        div.appendChild(span);
-        document.body.appendChild(div);
-
-        const top = span.offsetTop - textarea.scrollTop;
-        const left = span.offsetLeft - textarea.scrollLeft;
-        document.body.removeChild(div);
-
-        return { top, left };
-    };
+    // ── Helpers ─────────────────────────────────────────────────────────
 
     const getFilteredItems = (): string[] => {
         if (suggestion.type === 'mention') {
@@ -134,130 +137,74 @@ export function useBlogEditor(onPublish: () => void) {
 
     // ── Handlers ────────────────────────────────────────────────────────
 
-    const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        const newValue = e.target.value;
-        setMarkdown(newValue);
-
-        const textarea = e.target;
-        const cursor = textarea.selectionEnd;
-        const textBeforeCursor = newValue.slice(0, cursor);
-
-        const mentionMatch = textBeforeCursor.match(/@(\w*)$/);
-        const backlinkMatch = textBeforeCursor.match(/\[\[([^\]]*)$/);
-
-        if (mentionMatch) {
-            const coords = updateCaretCoordinates();
-            if (coords) {
-                setSuggestion({
-                    type: 'mention',
-                    query: mentionMatch[1],
-                    top: coords.top + 24,
-                    left: coords.left,
-                    triggerIdx: mentionMatch.index!,
-                });
-                setSelectedIndex(0);
-                return;
-            }
-        } else if (backlinkMatch) {
-            const coords = updateCaretCoordinates();
-            if (coords) {
-                setSuggestion({
-                    type: 'backlink',
-                    query: backlinkMatch[1],
-                    top: coords.top + 24,
-                    left: coords.left,
-                    triggerIdx: backlinkMatch.index!,
-                });
-                setSelectedIndex(0);
-                return;
-            }
+    const handleInput = (text: string) => {
+        setMarkdown(text);
+        if (entity.blocknote) {
+            entity.blocknote.pasteMarkdown(text);
         }
-
         setSuggestion(EMPTY_SUGGESTION);
     };
 
     const insertItem = (item: string, type: SuggestionType) => {
-        const textarea = textareaRef.current;
-        if (!textarea) return;
-
-        const before = markdown.substring(0, suggestion.triggerIdx);
-        const after = markdown.substring(textarea.selectionEnd);
+        if (!entity.blocknote) return;
 
         let insertion = '';
-        let cursorOffset = 0;
 
         if (type === 'mention') {
             insertion = `**@${item}** `;
-            cursorOffset = insertion.length;
         } else if (type === 'backlink') {
             const post = posts?.find(p => p.title === item);
             insertion = `[${item}](/scroll/${post?.id || '404'}) `;
-            cursorOffset = insertion.length;
         }
 
-        const newText = before + insertion + after;
+        const newText = `${markdown}${insertion}`;
         setMarkdown(newText);
         setSuggestion(EMPTY_SUGGESTION);
 
-        setTimeout(() => {
-            textarea.focus();
-            textarea.setSelectionRange(
-                suggestion.triggerIdx + cursorOffset,
-                suggestion.triggerIdx + cursorOffset
-            );
-        }, 0);
+        entity.blocknote.pasteMarkdown(newText);
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (!suggestion.type) return;
-
-        const filtered = getFilteredItems();
-
-        if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setSelectedIndex(prev => (prev + 1) % filtered.length);
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setSelectedIndex(
-                prev => (prev - 1 + filtered.length) % filtered.length
-            );
-        } else if (e.key === 'Enter' || e.key === 'Tab') {
-            e.preventDefault();
-            if (filtered[selectedIndex]) {
-                insertItem(filtered[selectedIndex], suggestion.type);
-            }
-        } else if (e.key === 'Escape') {
-            setSuggestion(EMPTY_SUGGESTION);
-        }
+    const handleKeyDown = (_e: React.KeyboardEvent) => {
+        // No-op for BlockNote integration; suggestion is handled by BlockNote built-in support.
     };
 
     const insertText = (before: string, after: string = '') => {
-        const textarea = textareaRef.current;
-        if (!textarea) return;
+        if (!entity.blocknote) return;
 
-        const start = textarea.selectionStart;
-        const end = textarea.selectionEnd;
-        const previousText = textarea.value;
-        const selectedText = previousText.substring(start, end);
+        entity.blocknote.focus();
 
-        const newText =
-            previousText.substring(0, start) +
-            before +
-            selectedText +
-            after +
-            previousText.substring(end);
-        setMarkdown(newText);
+        const snippet = `${before}${after}`;
+        if (snippet) {
+            entity.blocknote.pasteText(snippet);
+        }
+    };
 
-        setTimeout(() => {
-            textarea.focus();
-            textarea.setSelectionRange(
-                start + before.length,
-                end + before.length
-            );
-        }, 0);
+    const insertCallout = (type = calloutType) => {
+        if (!entity.blocknote) return;
+
+        const currentBlock = entity.blocknote.getTextCursorPosition().block;
+        const insertedBlocks = entity.blocknote.insertBlocks(
+            [
+                {
+                    type: 'callout',
+                    props: {
+                        calloutType: type,
+                        title: '',
+                    },
+                },
+            ],
+            currentBlock,
+            'after',
+        );
+
+        if (insertedBlocks && insertedBlocks.length > 0) {
+            entity.blocknote.setTextCursorPosition(insertedBlocks[0]);
+        }
     };
 
     const insertTable = () => {
+        if (!entity.blocknote) return;
+
         let headerRow = '|';
         let dividerRow = '|';
 
@@ -275,80 +222,62 @@ export function useBlogEditor(onPublish: () => void) {
         }
 
         const tableMarkdown = `\n${headerRow}\n${dividerRow}${bodyRows}\n\n`;
-        insertText(tableMarkdown);
+        entity.blocknote.pasteMarkdown(tableMarkdown);
         setShowTableTool(false);
-    };
-
-    // ── Image handling ──────────────────────────────────────────────────
-
-    const readFileAsDataURL = (file: File) => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-            if (ev.target?.result) {
-                setThumbnail(ev.target.result as string);
-            }
-        };
-        reader.readAsDataURL(file);
-    };
-
-    const handleThumbnailSelect = (
-        e: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        if (e.target.files?.[0]) {
-            readFileAsDataURL(e.target.files[0]);
-        }
-    };
-
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-    };
-
-    const handleDragLeave = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(false);
-    };
-
-    const handleDrop = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(false);
-        if (e.dataTransfer.files?.[0]) {
-            const file = e.dataTransfer.files[0];
-            if (file.type.startsWith('image/')) {
-                readFileAsDataURL(file);
-            }
-        }
     };
 
     // ── Save ────────────────────────────────────────────────────────────
 
-    const handleSave = async (status: 'published' | 'draft') => {
-        if (!title.trim() || !markdown.trim()) {
+    const handleSave = async (status: 'published' | 'draft' = 'published', saveOverride?: BlogSaveOverride) => {
+        if (entity.isUploading) {
+            toast.warning('Image upload in progress', {
+                description: 'Please wait for cover image upload to finish before saving.',
+            });
+            return;
+        }
+
+        const serialisedContent = entity.blocknote ? BlogContentFacade.serialize(entity.blocknote) : '';
+        const titleForSave = saveOverride?.title ?? entity.title;
+        const contentForSave = saveOverride?.content ?? serialisedContent;
+        const contentTypeForSave = (saveOverride?.contentType ?? BlogContentFacade.WRITE_FORMAT) as BlogDto['contentType'];
+        const descriptionForSave = saveOverride?.description ?? BlogContentFacade.toExcerpt(contentForSave, contentTypeForSave);
+        const thumbnailForSave = saveOverride?.thumbnailUrl ?? (entity.thumbnail || undefined);
+
+        if (!titleForSave.trim() || !contentForSave.trim()) {
             toast.warning('The scroll is empty! The ravens refuse to carry it.');
             return;
         }
 
         const selectedCategory = categoriesData?.rows.find(
-            c => c.name === category
+            c => c.name === (saveOverride?.categoryName ?? category)
         );
         const selectedSerie = seriesData?.rows.find(
             s => s.id?.toString() === serieId
         );
 
         const newBlog: Partial<BlogDto> = {
-            title,
-            description: markdown.substring(0, 200) + '...',
-            content: markdown,
-            contentType: 'MARKDOWN',
+            title: titleForSave,
+            description: descriptionForSave,
+            content: contentForSave,
+            contentType: contentTypeForSave,
             status: status === 'published' ? 'PUBLIC' : 'DRAFT',
             published: status === 'published',
             category: selectedCategory,
             serie: selectedSerie || undefined,
-            thumbnailUrl: thumbnail || undefined,
+            thumbnailUrl: thumbnailForSave,
         };
 
         try {
-            await createBlogAsync(newBlog);
+            if (editPost) {
+                const updateDto: BlogDto = {
+                    ...newBlog,
+                    id: Number(editPost.id),
+                    uuid: editPost.uuid,
+                } as BlogDto;
+                await updateBlogAsync(updateDto);
+            } else {
+                await createBlogAsync(newBlog);
+            }
             onPublish();
         } catch {
             toast.error('Failed to save the scroll. Please try again.');
@@ -358,9 +287,10 @@ export function useBlogEditor(onPublish: () => void) {
     const filteredItems = getFilteredItems();
 
     return {
-        // Form state
-        title,
-        setTitle,
+        // Entity editor (uploads, blocknote, cover, title)
+        ...entity,
+
+        // Blog-specific form state
         category,
         setCategory,
         serieId,
@@ -368,11 +298,6 @@ export function useBlogEditor(onPublish: () => void) {
         markdown,
         showPreview,
         setShowPreview,
-        thumbnail,
-        setThumbnail,
-        textareaRef,
-        fileInputRef,
-        isDragging,
 
         // Suggestion state
         suggestion,
@@ -389,17 +314,18 @@ export function useBlogEditor(onPublish: () => void) {
         // Data
         categories,
         series,
+        authors,
+        posts,
 
         // Handlers
         handleInput,
         handleKeyDown,
         insertText,
         insertTable,
+        insertCallout,
+        calloutType,
+        setCalloutType,
         insertItem,
         handleSave,
-        handleThumbnailSelect,
-        handleDragOver,
-        handleDragLeave,
-        handleDrop,
     };
 }

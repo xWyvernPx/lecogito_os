@@ -258,7 +258,7 @@ const CommentItem: React.FC<{ comment: CommentNode; blogId: number; path: string
                         <div className="flex-1">
                             <CommentForm 
                                 blogId={blogId} 
-                                path={path} 
+                                path={comment.path ? `${comment.path}/${comment.id}` : `/${comment.id}`}
                                 parentId={comment.id}
                                 onCancel={() => setIsReplying(false)}
                                 onSuccess={() => setIsReplying(false)}
@@ -271,7 +271,7 @@ const CommentItem: React.FC<{ comment: CommentNode; blogId: number; path: string
                 {comment.children.length > 0 && (
                     <div className="mt-6 space-y-6">
                         {comment.children.map(child => (
-                            <CommentItem key={child.id} comment={child} blogId={blogId} path={path} />
+                            <CommentItem key={child.id} comment={child} blogId={blogId} path={child.path} />
                         ))}
                     </div>
                 )}
@@ -324,11 +324,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ blogId, path }) 
         <div className="mt-16 max-w-3xl mx-auto border-t-2 border-dashed border-stone-300 pt-10">
             <div className="flex items-center gap-3 mb-8">
                 <MessageSquare size={20} className="text-os-accent" />
-                <h3 className="text-xl font-black uppercase tracking-tight text-stone-900">Comms Log ({data?.pagination.totalRows || 0})</h3>
+                <h3 className="text-xl font-black uppercase tracking-tight text-stone-900">Comms Log ({data?.pagination?.totalRows || 0})</h3>
             </div>
 
             {/* Main Input */}
-            <CommentForm blogId={blogId} path={path} />
+            <CommentForm blogId={blogId} path="" />
 
             {/* Comment List */}
             <div className="space-y-8 mb-12">

@@ -134,27 +134,3 @@ export const repositionIconsInViewport = (
 
     return [...safeIcons, ...fixedIcons];
 };
-
-/**
- * Sort desktop icons alphabetically and lay them out on a vertical grid.
- */
-export const sortIconsInGrid = (
-    icons: DesktopIconDef[],
-    viewport: ViewportDimensions
-): DesktopIconDef[] => {
-    const sorted = [...icons].sort((a, b) => a.label.localeCompare(b.label));
-    const maxRows = Math.max(
-        1,
-        Math.floor((viewport.height - ICON_START_Y - ICON_BOTTOM_MARGIN) / ICON_GRID_H)
-    );
-
-    return sorted.map((icon, i) => {
-        const col = Math.floor(i / maxRows);
-        const row = i % maxRows;
-        return {
-            ...icon,
-            x: ICON_START_X + col * ICON_GRID_W,
-            y: ICON_START_Y + row * ICON_GRID_H,
-        };
-    });
-};

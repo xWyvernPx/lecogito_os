@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Play, Pause, SkipForward, SkipBack, Volume2, VolumeX, Radio, Disc } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAudioVolume } from '@/features/os/hooks/use-audio-volume';
 
 const TRACKS = [
     { title: 'Lofi Study', artist: 'Chillhop', src: 'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112762.mp3' },
@@ -16,17 +17,19 @@ export const MusicPlayerWidget: React.FC = () => {
     const [duration, setDuration] = useState(0);
     const [isMuted, setIsMuted] = useState(false);
     const audioRef = useRef<HTMLAudioElement>(null);
+    const { globalVolume } = useAudioVolume();
 
     const currentTrack = TRACKS[trackIndex];
 
     useEffect(() => {
         if (audioRef.current) {
-            audioRef.current.volume = 0.5;
+            // Apply global volume as master, respecting mute state
+            audioRef.current.volume = isMuted ? 0 : globalVolume / 100;
             if (isPlaying) {
                 audioRef.current.play().catch(e => console.log("Autoplay blocked:", e));
             }
         }
-    }, [trackIndex, isPlaying]);
+    }, [trackIndex, isPlaying, globalVolume, isMuted]);
 
     const togglePlay = () => {
         if (!audioRef.current) return;
@@ -143,7 +146,6 @@ export const MusicPlayerWidget: React.FC = () => {
                     <div className="flex gap-2">
                         <button 
                             onClick={prevTrack} 
-                            aria-label="Previous Track"
                             className="w-8 h-8 flex items-center justify-center bg-os-window border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-os-text"
                         >
                             <SkipBack size={14} fill="currentColor" />
@@ -151,7 +153,6 @@ export const MusicPlayerWidget: React.FC = () => {
                         
                         <button 
                             onClick={togglePlay} 
-                            aria-label={isPlaying ? "Pause" : "Play"}
                             className="w-10 h-10 flex items-center justify-center bg-os-accent border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:bg-os-accentHover hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-white"
                         >
                             {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
@@ -159,7 +160,6 @@ export const MusicPlayerWidget: React.FC = () => {
                         
                         <button 
                             onClick={nextTrack} 
-                            aria-label="Next Track"
                             className="w-8 h-8 flex items-center justify-center bg-os-window border-2 border-os-border shadow-[2px_2px_0_0_var(--os-border)] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_var(--os-border)] active:translate-y-[2px] active:shadow-none transition-all text-os-text"
                         >
                             <SkipForward size={14} fill="currentColor" />
@@ -168,7 +168,6 @@ export const MusicPlayerWidget: React.FC = () => {
 
                     <button 
                         onClick={() => setIsMuted(!isMuted)}
-                        aria-label={isMuted ? "Unmute" : "Mute"}
                         className={`w-8 h-8 flex items-center justify-center border-2 border-transparent hover:bg-os-bg rounded transition-colors ${isMuted ? 'text-red-500' : 'text-os-muted'}`}
                     >
                         {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}

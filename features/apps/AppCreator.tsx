@@ -43,12 +43,7 @@ export const AppCreator: React.FC<AppCreatorProps> = ({ win }) => {
         setIsSuccess(true);
         setTimeout(() => {
             closeWindow(win.id);
-            spawnWindow('file-manager', {
-                content: [{
-                    type: 'file-manager',
-                    initialPath: category === 'Remote Apps' ? 'Applications/Remote Apps' : 'Applications',
-                }],
-            });
+            spawnWindow('file-manager', { initialPath: category === 'Remote Apps' ? 'Applications/Remote Apps' : 'Applications' });
         }, 1500);
     };
 

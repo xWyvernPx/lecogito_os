@@ -36,6 +36,11 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     hideToolbar: true,
     noPadding: true
   },
+  'project-editor': {
+    component: loadApp(() => import('./ProjectEditor'), 'ProjectEditor'),
+    hideToolbar: true,
+    noPadding: true
+  },
   'widget-selector': {
     component: loadApp(() => import('./WidgetSelector'), 'WidgetSelector'),
   },
@@ -104,8 +109,13 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
       hideToolbar: true,
       noPadding: true
   },
-  'excalidraw': {
-      component: loadApp(() => import('./ExcalidrawEditor'), 'ExcalidrawEditor'),
+  'cursor-picker': {
+      component: loadApp(() => import('./CursorPicker'), 'CursorPicker'),
+      hideToolbar: true,
+      noPadding: true
+  },
+    'excalidraw': {
+      component: loadApp(() => import('./excalidraw/components/ExcalidrawEditor'), 'ExcalidrawEditor'),
       hideToolbar: true,
       noPadding: true
   }

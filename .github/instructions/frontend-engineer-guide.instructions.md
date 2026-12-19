@@ -1,6 +1,6 @@
----
+<!-- ---
 applyTo: '**'
----
+--- -->
 
 # Cogito OS — Front-End Engineer Guide
 
