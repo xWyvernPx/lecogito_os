@@ -30,7 +30,7 @@ steps:
       # Since your build script runs Vite and Astro separately, 
       # ensure the final output is in the folder you specify below.
       bunx wrangler pages deploy ./dist \
-        --project-name=$(CLOUDFLARE_LUMIERE_PROJECT_NAME) \
+        --project-name=$(CLOUDFLARE_PROJECT_NAME) \
         --branch=$(Build.SourceBranchName)
     displayName: 'Deploy to Cloudflare'
     env:
