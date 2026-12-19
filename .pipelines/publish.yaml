@@ -27,7 +27,7 @@ steps:
     displayName: 'Install Workspace Dependencies'
 
   - script: |
-      export VITE_API_URL="https://lecogito-api.wyvernp.id.vn/api/v1"
+      export VITE_API_URL="https://lecogito.wyvernp.id.vn/api/v1"
       pnpm run build
     displayName: 'Build Project'
 
@@ -36,7 +36,7 @@ steps:
       # Since your build script runs Vite and Astro separately, 
       # ensure the final output is in the folder you specify below.
       npx wrangler pages deploy ./dist \
-        --project-name=$(CLOUDFLARE_PROJECT_NAME) \
+        --project-name=$(CLOUDFLARE_LUMIERE_PROJECT_NAME) \
         --branch=$(Build.SourceBranchName)
     displayName: 'Deploy to Cloudflare'
     env:

@@ -113,6 +113,11 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
       component: loadApp(() => import('./CursorPicker'), 'CursorPicker'),
       hideToolbar: true,
       noPadding: true
+  },
+    'excalidraw': {
+      component: loadApp(() => import('./excalidraw/components/ExcalidrawEditor'), 'ExcalidrawEditor'),
+      hideToolbar: true,
+      noPadding: true
   }
 };
 

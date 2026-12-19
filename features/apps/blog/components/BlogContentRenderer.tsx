@@ -25,7 +25,7 @@ import { BlockNoteSchema, defaultBlockSpecs, defaultStyleSpecs } from '@blocknot
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CalloutBlock } from '@/components/ui/CalloutBlock';
 import { ReactCalloutBlock } from '../blocks/Callout/block';
-import { slugify } from '../blog-content-facade';
+import { isExcalidrawContentType, slugify } from '../blog-content-facade';
 
 // ---------------------------------------------------------------------------
 // Helper to flatten React children to a plain string (for heading IDs)
@@ -208,6 +208,17 @@ export const BlogContentRenderer: React.FC<BlogContentRendererProps> = ({
 
     if (contentType === 'BLOCK') {
         return <BlockContentRenderer content={body} className={className} />;
+    }
+
+    if (isExcalidrawContentType(contentType)) {
+        return (
+            <div className={className}>
+                <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+                    <p className="text-sm font-semibold text-stone-700">Excalidraw diagram</p>
+                    <p className="mt-2 text-sm text-stone-600">This content was saved as an Excalidraw drawing and can be opened in the editor.</p>
+                </div>
+            </div>
+        );
     }
 
     return <MarkdownContentRenderer content={body} className={className} />;

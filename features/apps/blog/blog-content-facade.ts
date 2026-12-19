@@ -19,7 +19,10 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyEditor = import('@blocknote/core').BlockNoteEditor<any, any, any>;
 
-export type BlogStorageContentType = 'BLOCK' | 'MARKDOWN' | 'RICH_TEXT' | 'CODE_BLOCK';
+export type BlogStorageContentType = 'BLOCK' | 'MARKDOWN' | 'RICH_TEXT' | 'CODE_BLOCK' | 'EXCALIDRAW';
+
+export const isExcalidrawContentType = (contentType: BlogStorageContentType | string | undefined): boolean =>
+    contentType?.toUpperCase() === 'EXCALIDRAW';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -75,6 +78,11 @@ export const BlogContentFacade = {
             } catch {
                 // Malformed BLOCK JSON — fall through to Markdown
             }
+        }
+
+        if (isExcalidrawContentType(contentType)) {
+            editor.pasteMarkdown(`![Excalidraw diagram](${content})`);
+            return;
         }
 
         // Markdown / legacy fallback

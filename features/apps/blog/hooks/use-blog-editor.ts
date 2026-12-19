@@ -28,6 +28,10 @@ export interface SuggestionState {
     triggerIdx: number;
 }
 
+type BlogSaveOverride = Partial<BlogDto> & {
+    categoryName?: string;
+};
+
 const EMPTY_SUGGESTION: SuggestionState = {
     type: null,
     query: '',
@@ -224,7 +228,7 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
 
     // ── Save ────────────────────────────────────────────────────────────
 
-    const handleSave = async (status: 'published' | 'draft') => {
+    const handleSave = async (status: 'published' | 'draft' = 'published', saveOverride?: BlogSaveOverride) => {
         if (entity.isUploading) {
             toast.warning('Image upload in progress', {
                 description: 'Please wait for cover image upload to finish before saving.',
@@ -233,29 +237,34 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         }
 
         const serialisedContent = entity.blocknote ? BlogContentFacade.serialize(entity.blocknote) : '';
+        const titleForSave = saveOverride?.title ?? entity.title;
+        const contentForSave = saveOverride?.content ?? serialisedContent;
+        const contentTypeForSave = (saveOverride?.contentType ?? BlogContentFacade.WRITE_FORMAT) as BlogDto['contentType'];
+        const descriptionForSave = saveOverride?.description ?? BlogContentFacade.toExcerpt(contentForSave, contentTypeForSave);
+        const thumbnailForSave = saveOverride?.thumbnailUrl ?? (entity.thumbnail || undefined);
 
-        if (!entity.title.trim() || !markdown.trim()) {
+        if (!titleForSave.trim() || !contentForSave.trim()) {
             toast.warning('The scroll is empty! The ravens refuse to carry it.');
             return;
         }
 
         const selectedCategory = categoriesData?.rows.find(
-            c => c.name === category
+            c => c.name === (saveOverride?.categoryName ?? category)
         );
         const selectedSerie = seriesData?.rows.find(
             s => s.id?.toString() === serieId
         );
 
         const newBlog: Partial<BlogDto> = {
-            title: entity.title,
-            description: BlogContentFacade.toExcerpt(serialisedContent, BlogContentFacade.WRITE_FORMAT),
-            content: serialisedContent,
-            contentType: BlogContentFacade.WRITE_FORMAT,
+            title: titleForSave,
+            description: descriptionForSave,
+            content: contentForSave,
+            contentType: contentTypeForSave,
             status: status === 'published' ? 'PUBLIC' : 'DRAFT',
             published: status === 'published',
             category: selectedCategory,
             serie: selectedSerie || undefined,
-            thumbnailUrl: entity.thumbnail || undefined,
+            thumbnailUrl: thumbnailForSave,
         };
 
         try {

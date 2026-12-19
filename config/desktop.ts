@@ -44,7 +44,7 @@ export const INITIAL_ICONS: DesktopIconDef[] = [
 
     { id: 'timeline', label: 'TIMELINE', type: 'storybook', x: 220, y: 40 }, 
     { id: 'monitor', label: 'MONITOR', type: 'monitoring', x: 220, y: 160 },
-    
+        { id: 'excalidraw', label: 'DRAWING.EXE', type: 'file', x: 220, y: 280 },
     { id: 'event-editor', label: 'EVIDENCE_LOCKER', type: 'vault', x: 320, y: 40 },
     
     // New Kanban App Icon

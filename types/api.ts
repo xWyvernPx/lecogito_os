@@ -46,7 +46,7 @@ export interface BlogDto {
   title: string;
   content: string;
   description: string;
-  contentType: 'RICH_TEXT' | 'MARKDOWN' | 'CODE_BLOCK' | 'BLOCK';
+  contentType: 'RICH_TEXT' | 'MARKDOWN' | 'CODE_BLOCK' | 'BLOCK' | 'EXCALIDRAW';
   status: 'DRAFT' | 'PUBLIC' | 'PRIVATE';
   thumbnailUrl: string;
   published: boolean;
