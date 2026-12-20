@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Map as PigeonMap, Overlay } from 'pigeon-maps';
 import { MapPin, Check, X, Loader } from 'lucide-react';
 import { RetroButton } from '@/components/ui/retro-ui';
@@ -74,7 +75,7 @@ export const CoordinatePicker: React.FC<CoordinatePickerProps> = ({
         []
     );
 
-    return (
+    return createPortal(
         <div
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm"
             onClick={e => { if (e.target === e.currentTarget) onClose(); }}
@@ -95,7 +96,7 @@ export const CoordinatePicker: React.FC<CoordinatePickerProps> = ({
                 </div>
 
                 {/* Map */}
-                <div className="relative" style={{ height: '460px' }}>
+                <div className="relative shrink-0" style={{ height: 'min(460px, calc(85vh - 120px))' }}>
                     <PigeonMap
                         defaultCenter={defaultCenter}
                         defaultZoom={4}
@@ -103,16 +104,24 @@ export const CoordinatePicker: React.FC<CoordinatePickerProps> = ({
                         onClick={handleMapClick}
                     >
                         {/*
-                          Pin anchor: use a 0×0 wrapper so the anchor lat/lng
-                          corresponds exactly to pixel (0,0) of the overlay element.
-                          The inner div uses CSS transform to center the pin tip on
-                          that exact point.
+                          Pin anchor: force top:0/left:0 on Overlay so transform translate(px, py)
+                          always originates from the map container's exact top-left corner.
                         */}
-                        <Overlay anchor={[selected.lat, selected.lng]} offset={[0, 0]}>
+                        <Overlay
+                            anchor={[selected.lat, selected.lng]}
+                            offset={[0, 0]}
+                            style={{ top: 0, left: 0 }}
+                        >
                             <div style={{ width: 0, height: 0, position: 'relative' }}>
+                                {/* Exact click-point anchor dot centered on (0, 0) */}
+                                <div
+                                    style={{ transform: 'translate(-50%, -50%)' }}
+                                    className="absolute top-0 left-0 w-2.5 h-2.5 rounded-full bg-os-accent border border-white shadow-[0_0_8px_rgba(255,126,51,0.9)] pointer-events-none z-10"
+                                />
+                                {/* Pin circle + stem: bottom tip meets the exact center of the dot */}
                                 <div
                                     style={{ transform: 'translate(-50%, -100%)' }}
-                                    className="absolute pointer-events-none flex flex-col items-center"
+                                    className="absolute top-0 left-0 pointer-events-none flex flex-col items-center"
                                 >
                                     {/* Circle */}
                                     <div className="w-8 h-8 rounded-full border-2 border-os-accent bg-black/90 flex items-center justify-center text-os-accent shadow-[0_0_12px_rgba(255,126,51,0.6)] animate-pulse">
@@ -120,10 +129,13 @@ export const CoordinatePicker: React.FC<CoordinatePickerProps> = ({
                                     </div>
                                     {/* Stem */}
                                     <div className="w-0.5 h-3 bg-os-accent/70" />
-                                    {/* Coordinate label */}
-                                    <div className="bg-black/90 border border-os-accent/60 px-2 py-1 text-[9px] font-mono text-os-accent whitespace-nowrap">
-                                        {selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}
-                                    </div>
+                                </div>
+                                {/* Coordinate label rendered below the anchor dot */}
+                                <div
+                                    style={{ transform: 'translate(-50%, 8px)' }}
+                                    className="absolute top-0 left-0 pointer-events-none bg-black/90 border border-os-accent/60 px-2 py-1 text-[9px] font-mono text-os-accent whitespace-nowrap"
+                                >
+                                    {selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}
                                 </div>
                             </div>
                         </Overlay>
@@ -170,6 +182,7 @@ export const CoordinatePicker: React.FC<CoordinatePickerProps> = ({
                     </div>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };

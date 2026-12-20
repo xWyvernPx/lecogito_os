@@ -1,0 +1,226 @@
+{
+  "source": "Battleworl_helios_area_sprite.png",
+  "tileset": "helios_tileset_128.png",
+  "tileSize": 128,
+  "columns": 9,
+  "rows": 4,
+  "tileCount": 36,
+  "tiles": [
+    {
+      "id": 0,
+      "row": 0,
+      "col": 0,
+      "transparent_bg": false
+    },
+    {
+      "id": 1,
+      "row": 0,
+      "col": 1,
+      "transparent_bg": false
+    },
+    {
+      "id": 2,
+      "row": 0,
+      "col": 2,
+      "transparent_bg": false
+    },
+    {
+      "id": 3,
+      "row": 0,
+      "col": 3,
+      "transparent_bg": false
+    },
+    {
+      "id": 4,
+      "row": 0,
+      "col": 4,
+      "transparent_bg": false
+    },
+    {
+      "id": 5,
+      "row": 0,
+      "col": 5,
+      "transparent_bg": false
+    },
+    {
+      "id": 6,
+      "row": 0,
+      "col": 6,
+      "transparent_bg": false
+    },
+    {
+      "id": 7,
+      "row": 0,
+      "col": 7,
+      "transparent_bg": false
+    },
+    {
+      "id": 8,
+      "row": 0,
+      "col": 8,
+      "transparent_bg": false
+    },
+    {
+      "id": 9,
+      "row": 1,
+      "col": 0,
+      "transparent_bg": false
+    },
+    {
+      "id": 10,
+      "row": 1,
+      "col": 1,
+      "transparent_bg": false
+    },
+    {
+      "id": 11,
+      "row": 1,
+      "col": 2,
+      "transparent_bg": false
+    },
+    {
+      "id": 12,
+      "row": 1,
+      "col": 3,
+      "transparent_bg": false
+    },
+    {
+      "id": 13,
+      "row": 1,
+      "col": 4,
+      "transparent_bg": false
+    },
+    {
+      "id": 14,
+      "row": 1,
+      "col": 5,
+      "transparent_bg": false
+    },
+    {
+      "id": 15,
+      "row": 1,
+      "col": 6,
+      "transparent_bg": false
+    },
+    {
+      "id": 16,
+      "row": 1,
+      "col": 7,
+      "transparent_bg": false
+    },
+    {
+      "id": 17,
+      "row": 1,
+      "col": 8,
+      "transparent_bg": false
+    },
+    {
+      "id": 18,
+      "row": 2,
+      "col": 0,
+      "transparent_bg": false
+    },
+    {
+      "id": 19,
+      "row": 2,
+      "col": 1,
+      "transparent_bg": false
+    },
+    {
+      "id": 20,
+      "row": 2,
+      "col": 2,
+      "transparent_bg": false
+    },
+    {
+      "id": 21,
+      "row": 2,
+      "col": 3,
+      "transparent_bg": false
+    },
+    {
+      "id": 22,
+      "row": 2,
+      "col": 4,
+      "transparent_bg": false
+    },
+    {
+      "id": 23,
+      "row": 2,
+      "col": 5,
+      "transparent_bg": false
+    },
+    {
+      "id": 24,
+      "row": 2,
+      "col": 6,
+      "transparent_bg": false
+    },
+    {
+      "id": 25,
+      "row": 2,
+      "col": 7,
+      "transparent_bg": false
+    },
+    {
+      "id": 26,
+      "row": 2,
+      "col": 8,
+      "transparent_bg": false
+    },
+    {
+      "id": 27,
+      "row": 3,
+      "col": 0,
+      "transparent_bg": false
+    },
+    {
+      "id": 28,
+      "row": 3,
+      "col": 1,
+      "transparent_bg": false
+    },
+    {
+      "id": 29,
+      "row": 3,
+      "col": 2,
+      "transparent_bg": false
+    },
+    {
+      "id": 30,
+      "row": 3,
+      "col": 3,
+      "transparent_bg": false
+    },
+    {
+      "id": 31,
+      "row": 3,
+      "col": 4,
+      "transparent_bg": false
+    },
+    {
+      "id": 32,
+      "row": 3,
+      "col": 5,
+      "transparent_bg": false
+    },
+    {
+      "id": 33,
+      "row": 3,
+      "col": 6,
+      "transparent_bg": false
+    },
+    {
+      "id": 34,
+      "row": 3,
+      "col": 7,
+      "transparent_bg": false
+    },
+    {
+      "id": 35,
+      "row": 3,
+      "col": 8,
+      "skipped": true
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+    "activeFile": "helios_test.tmj",
+    "expandedProjectPaths": [
+        "."
+    ],
+    "fileStates": {
+        "Helios.tsx": {
+            "scaleInDock": 0.33,
+            "scaleInEditor": 0.5
+        },
+        "helios_test.tmj": {
+            "scale": 0.25,
+            "selectedLayer": 1,
+            "viewCenter": {
+                "x": 970,
+                "y": 764
+            }
+        }
+    },
+    "last.imagePath": "/home/phong/workspace/projects/personal/homelab/lecogito/world/sprite",
+    "map.height": 100,
+    "map.lastUsedFormat": "json",
+    "map.width": 100,
+    "openFiles": [
+        "helios_test.tmj",
+        "Helios.tsx"
+    ],
+    "project": "battleworld.tiled-project",
+    "recentFiles": [
+        "Helios.tsx",
+        "helios_test.tmj"
+    ],
+    "tileset.lastUsedFormat": "tsx"
+}
