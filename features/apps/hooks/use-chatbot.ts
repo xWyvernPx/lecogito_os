@@ -1,6 +1,4 @@
-
-import { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI } from "@google/genai";
+import { useState } from 'react';
 
 export interface Message {
     role: 'user' | 'model';
@@ -13,45 +11,32 @@ export const useChatbot = () => {
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    
-    // Store chat session in ref to persist across renders
-    const chatSession = useRef<any>(null);
-
-    useEffect(() => {
-        const apiKey = process.env.API_KEY;
-        if (apiKey) {
-            const ai = new GoogleGenAI({ apiKey });
-            chatSession.current = ai.chats.create({
-                model: 'gemini-3-pro-preview',
-                config: {
-                    systemInstruction: "You are a helpful, witty, and slightly retro-themed AI assistant living inside a web-based operating system called Cogito OS. Keep your responses concise and formatted nicely with Markdown.",
-                }
-            });
-        }
-    }, []);
 
     const sendMessage = async () => {
         if (!input.trim() || isLoading) return;
 
         const userMsg = input;
+        const history = messages;
         setInput('');
         setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
         setIsLoading(true);
 
-        if (!chatSession.current) {
-             setMessages(prev => [...prev, { role: 'model', text: "Error: API Key not found. Please ensure the system environment is configured correctly." }]);
-             setIsLoading(false);
-             return;
-        }
-
         try {
-            const result = await chatSession.current.sendMessage({ message: userMsg });
-            const responseText = result.text;
-            
-            setMessages(prev => [...prev, { role: 'model', text: responseText }]);
-        } catch (error) {
+            const response = await fetch('/api/ai/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: userMsg, history }),
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data?.error || 'Error: Communication link severed. Please try again later.');
+            }
+
+            setMessages(prev => [...prev, { role: 'model', text: data.text || '' }]);
+        } catch (error: any) {
             console.error("Chat Error:", error);
-            setMessages(prev => [...prev, { role: 'model', text: "Error: Communication link severed. Please try again later." }]);
+            setMessages(prev => [...prev, { role: 'model', text: error?.message || "Error: Communication link severed. Please try again later." }]);
         } finally {
             setIsLoading(false);
         }

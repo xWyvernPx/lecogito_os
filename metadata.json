@@ -1,5 +1,8 @@
 {
   "name": "Cogito OS Portfolio",
   "description": "A WebOS-style portfolio interface featuring a window manager, draggable icons, and a retro aesthetic.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
