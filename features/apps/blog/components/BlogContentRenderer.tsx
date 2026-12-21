@@ -19,12 +19,12 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
+import '@/components/editor/editor.css';
 import { BlockNoteView } from '@blocknote/mantine';
 import { useCreateBlockNote } from '@blocknote/react';
-import { BlockNoteSchema, defaultBlockSpecs, defaultStyleSpecs } from '@blocknote/core';
+import { appEditorSchema } from '@/components/editor/schema';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CalloutBlock } from '@/components/ui/CalloutBlock';
-import { ReactCalloutBlock } from '../blocks/Callout/block';
 import { isExcalidrawContentType, slugify } from '../blog-content-facade';
 
 // ---------------------------------------------------------------------------
@@ -138,12 +138,27 @@ const BlockContentRenderer: React.FC<{ content: string; className?: string }> = 
     }, []);
 
     const editor = useCreateBlockNote({
-        schema: BlockNoteSchema.create({
-            blockSpecs: { ...defaultBlockSpecs, callout: ReactCalloutBlock() },
-            styleSpecs: defaultStyleSpecs,
-        }),
+        schema: appEditorSchema,
         initialContent,
     });
+
+    // Keep blocks synced if content updates after mount (e.g., live preview or reused renderer)
+    const isInitialMountRef = useRef(true);
+    useEffect(() => {
+        if (isInitialMountRef.current) {
+            isInitialMountRef.current = false;
+            return;
+        }
+        try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const parsed: any[] = JSON.parse(content);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                editor.replaceBlocks(editor.document, parsed);
+            }
+        } catch {
+            // Ignore malformed JSON during intermediate updates
+        }
+    }, [editor, content]);
 
     // Make the editor read-only after creation
     useEffect(() => {

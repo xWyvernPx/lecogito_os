@@ -3,8 +3,7 @@ import { toast } from 'sonner';
 import { useCreateBatchPresignUpload } from '@/services/hooks/use-storage';
 import { getPublicUrl } from '@/lib/env';
 import { useCreateBlockNote } from '@blocknote/react';
-import { BlockNoteSchema, defaultStyleSpecs, defaultBlockSpecs } from '@blocknote/core';
-import { ReactCalloutBlock } from '@/features/apps/blog/blocks/Callout/block';
+import { appEditorSchema } from './schema';
 
 export interface EntityEditorOptions {
     uploadPath: string;
@@ -27,13 +26,7 @@ export function useEntityEditor(options: EntityEditorOptions) {
 
     const blocknote = useCreateBlockNote(
         {
-            schema: BlockNoteSchema.create({
-                blockSpecs: {
-                    ...defaultBlockSpecs,
-                    callout: ReactCalloutBlock(),
-                },
-                styleSpecs: defaultStyleSpecs,
-            }),
+            schema: appEditorSchema,
             uploadFile: async (file: File) => {
                 const nameParts = file.name.split('.');
                 const extension = nameParts.pop() || '';

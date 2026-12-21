@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calendar, MapPin, Map } from 'lucide-react';
-import { MarkdownEditor } from './MarkdownEditor';
+import { EventSummaryEditor } from './EventSummaryEditor';
 
 // Typed as any — form type comes from useEventEditor, internal to this feature
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -149,17 +149,16 @@ export const CaseFileForm: React.FC<CaseFileFormProps> = ({ form, onOpenMapPicke
                 </div>
             </div>
 
-            {/* Intelligence Summary — Markdown Editor */}
+            {/* Intelligence Summary — Full Block Editor */}
             <div className="relative">
-                <div className="absolute -top-3 left-4 bg-stone-800 px-2 py-0.5 text-[9px] font-black text-white uppercase tracking-widest border border-black z-20 rotate-[0.5deg]">
+                <div className="absolute -top-3 left-4 bg-stone-800 px-2 py-0.5 text-[9px] font-black text-white uppercase tracking-widest border border-black z-30 rotate-[0.5deg]">
                     Intelligence Summary
                 </div>
                 <form.Field name="description">
                     {(field: any) => (
-                        <MarkdownEditor
+                        <EventSummaryEditor
                             value={field.state.value}
                             onChange={field.handleChange}
-                            placeholder="Type official mission report details here... Markdown supported."
                         />
                     )}
                 </form.Field>

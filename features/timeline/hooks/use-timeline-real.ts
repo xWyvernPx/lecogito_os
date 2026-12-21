@@ -4,8 +4,8 @@
  * Maps LifeEventDto → NodeData consumed by ConspiracyMap.
  *
  * ⚠️ Missing API capabilities (backend work needed):
- *   - GET /life-event response does not include images/mediaHighlights —
- *     NodeData.images is always empty until the backend exposes them in the DTO.
+ *   - GET /life-event should include `mediaHighlights` metadata objects
+ *     (S3 URLs, name, contentType, etc.); mapped when present, empty otherwise.
  *   - There is no endpoint for node connections.  A sequential connection chain
  *     (sorted by fullDate) is generated on the client as a fallback.
  *   - boardX / boardY (canvas board positions) are not persisted to the backend;
@@ -14,8 +14,8 @@
 
 import { useMemo } from 'react';
 import { useLifeEvents } from '@/services/hooks/use-life-event';
-import type { LifeEventDto } from '@/types/api';
-import type { NodeData, Connection } from '../types';
+import type { LifeEventDto, MediaHighlightInformation } from '@/types/api';
+import { isVideoEvidence, type NodeData, type Connection, type EvidenceImage } from '../types';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -32,6 +32,23 @@ function deriveBoardPosition(index: number): { boardX: number; boardY: number } 
     };
 }
 
+export function mapMediaHighlights(items?: MediaHighlightInformation[]): EvidenceImage[] {
+    if (!items?.length) return [];
+    return items.map(item => ({
+        url: item.url,
+        caption: item.name,
+        isHighlight: item.highlight,
+        contentType: item.contentType,
+        mediaType: isVideoEvidence({
+            url: item.url,
+            contentType: item.contentType,
+        })
+            ? 'video'
+            : 'image',
+        gps: item.gps ? { lat: item.gps.x, lng: item.gps.y } : undefined,
+    }));
+}
+
 function mapDto(dto: LifeEventDto, index: number): NodeData {
     const pos = deriveBoardPosition(index);
     return {
@@ -45,8 +62,7 @@ function mapDto(dto: LifeEventDto, index: number): NodeData {
         color: dto.color,
         note: dto.note,
         description: dto.description,
-        // API DTO does not return images; empty until backend adds them to LifeEventDto
-        images: [],
+        images: mapMediaHighlights(dto.mediaHighlights),
         fullDate: dto.fullDate,
         location: dto.location,
         status: dto.status,

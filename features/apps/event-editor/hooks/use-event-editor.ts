@@ -113,7 +113,7 @@ export const useEventEditor = ({ win, onCancel, onSuccess }: UseEventEditorParam
     // ─── Submit with validation toast ────────────────────────────────
     const handleSubmit = useCallback(async () => {
         if (isUploading) {
-            toast.warning('Images still uploading', {
+            toast.warning('Media still uploading', {
                 description: 'Please wait for all uploads to complete.',
             });
             return;
@@ -157,15 +157,18 @@ export const useEventEditor = ({ win, onCancel, onSuccess }: UseEventEditorParam
         [getBatchPresignedUrls]
     );
 
-    // ─── Image Handling ──────────────────────────────────────────────
+    // ─── Media Handling (Images & Videos) ───────────────────────────
     const processFiles = useCallback(async (fileList: FileList | null) => {
         if (!fileList || fileList.length === 0) return;
-        const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+        const files = Array.from(fileList).filter(
+            f => f.type.startsWith('image/') || f.type.startsWith('video/'),
+        );
         if (files.length === 0) return;
         setIsUploading(true);
         const drafts: UploadableImage[] = await Promise.all(
             files.map(async f => {
-                const gps = await extractGPS(f).catch(() => undefined);
+                const isVideo = f.type.startsWith('video/');
+                const gps = isVideo ? undefined : await extractGPS(f).catch(() => undefined);
                 const nameParts = f.name.split('.');
                 const ext = nameParts.pop() ?? '';
                 const baseName = nameParts.join('.') || f.name;
@@ -174,6 +177,7 @@ export const useEventEditor = ({ win, onCancel, onSuccess }: UseEventEditorParam
                     previewUrl: URL.createObjectURL(f),
                     caption: baseName,
                     isHighlight: false,
+                    mediaType: isVideo ? 'video' : 'image',
                     gps,
                     uploadStatus: 'uploading' as ImageUploadStatus,
                     name: baseName,

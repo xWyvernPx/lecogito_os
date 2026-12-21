@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { DropResult } from '@hello-pangea/dnd';
 import { get, set } from 'idb-keyval';
 import { useOSStore } from '@/features/os/stores/os-store';
 import { BLOG_POSTS } from '@/features/apps/blog/data';
 import {
+    kanbanKeys,
     useCreateTask,
     useDeleteTask,
     useChangeTaskStage,
@@ -96,12 +98,71 @@ const mapApiTaskToLocal = (dto: TaskDto): Task => ({
 });
 
 /**
- * Merge API tasks into an existing board.
- * - API tasks are placed in columns based on their stage.
- * - Existing local tasks that never had an apiId (pure guest tasks preserved in IDB) are kept.
- * - Existing local tasks whose apiId matches an API task get their API fields updated.
+ * Remove a task from `tasks` and from every column's `taskIds`.
  */
-const mergeApiTasksIntoBoard = (current: BoardData, apiTasks: TaskDto[]): BoardData => {
+export const removeTaskFromBoard = (current: BoardData, taskId: string): BoardData => {
+    const nextTasks = { ...current.tasks };
+    delete nextTasks[taskId];
+    const nextColumns: BoardData['columns'] = {};
+    for (const [colId, col] of Object.entries(current.columns)) {
+        nextColumns[colId] = col.taskIds.includes(taskId)
+            ? { ...col, taskIds: col.taskIds.filter(id => id !== taskId) }
+            : col;
+    }
+    return { ...current, tasks: nextTasks, columns: nextColumns };
+};
+
+/**
+ * Reconcile an optimistic local task with its server-assigned `apiId`.
+ * - If `task-api-{apiId}` already exists (refetch arrived first), simply remove `localId`.
+ * - Otherwise promote `localId` in place to the canonical `task-api-{apiId}` key.
+ * - Never resurrects a removed `localId` as a partial `{ apiId }` ghost entry.
+ */
+export const reconcileCreatedTask = (
+    current: BoardData,
+    localId: string,
+    apiId: number,
+): BoardData => {
+    const canonicalId = `task-api-${apiId}`;
+    const localTask = current.tasks[localId];
+    const existingCanonical = current.tasks[canonicalId];
+
+    // Refetch already added the canonical server task — just drop the optimistic copy.
+    if (existingCanonical) {
+        return removeTaskFromBoard(current, localId);
+    }
+
+    // Optimistic task was already removed — don't resurrect a ghost task.
+    if (!localTask) {
+        return current;
+    }
+
+    const nextTasks = { ...current.tasks };
+    delete nextTasks[localId];
+    nextTasks[canonicalId] = { ...localTask, id: canonicalId, apiId };
+
+    const nextColumns: BoardData['columns'] = {};
+    for (const [colId, col] of Object.entries(current.columns)) {
+        nextColumns[colId] = col.taskIds.includes(localId)
+            ? { ...col, taskIds: col.taskIds.map(id => (id === localId ? canonicalId : id)) }
+            : col;
+    }
+
+    return { ...current, tasks: nextTasks, columns: nextColumns };
+};
+
+/**
+ * Merge API tasks into an existing board.
+ * - API tasks are placed in columns based on their stage under canonical key `task-api-{id}`.
+ * - Existing local tasks that have no `apiId` are kept UNLESS they are listed in `resolvedWithoutId`
+ *   (optimistic creates whose API call succeeded without returning an ID — now superseded by server state).
+ * - Existing local tasks whose `apiId` matches an API task get replaced by the canonical server entry.
+ */
+export const mergeApiTasksIntoBoard = (
+    current: BoardData,
+    apiTasks: TaskDto[],
+    resolvedWithoutId: ReadonlySet<string> = new Set(),
+): BoardData => {
     // Build a clean board with empty columns
     const merged: BoardData = {
         tasks: {},
@@ -131,9 +192,9 @@ const mergeApiTasksIntoBoard = (current: BoardData, apiTasks: TaskDto[]): BoardD
         merged.columns[stageToColumnId(dto.stage)].taskIds.push(localId);
     }
 
-    // Preserve any purely local tasks (no apiId) from IDB — e.g. optimistic creates in flight
+    // Preserve any purely local tasks (no apiId) that aren't superseded optimistic creates
     for (const [id, task] of Object.entries(current.tasks)) {
-        if (!task.apiId && !merged.tasks[id]) {
+        if (!task.apiId && !merged.tasks[id] && !resolvedWithoutId.has(id)) {
             merged.tasks[id] = task;
             // Put in the same column it was in before
             const colId = Object.keys(current.columns).find(cid =>
@@ -146,13 +207,16 @@ const mergeApiTasksIntoBoard = (current: BoardData, apiTasks: TaskDto[]): BoardD
     return merged;
 };
 
-/** Extract numeric task ID from API response — handles raw number, {id}, {taskId}, and ApiResponse<number|{id}> wrappers. */
-const extractApiId = (raw: unknown): number | undefined => {
-    if (typeof raw === 'number') return raw;
+/** Extract numeric task ID from API response — handles raw number, numeric string, {id}, {taskId}, and ApiResponse wrappers. */
+export const extractApiId = (raw: unknown): number | undefined => {
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (typeof raw === 'string' && /^\d+$/.test(raw.trim())) return Number(raw.trim());
     if (raw && typeof raw === 'object') {
         const obj = raw as Record<string, unknown>;
-        if (typeof obj.id === 'number') return obj.id;
-        if (typeof obj.taskId === 'number') return obj.taskId;
+        const directId = extractApiId(obj.id);
+        if (directId !== undefined) return directId;
+        const taskId = extractApiId(obj.taskId);
+        if (taskId !== undefined) return taskId;
         // Unwrap ApiResponse wrapper: { status, message, success, data: <actual value> }
         if (obj.data !== undefined) return extractApiId(obj.data);
     }
@@ -162,6 +226,7 @@ const extractApiId = (raw: unknown): number | undefined => {
 // ── Hook ────────────────────────────────────────────────────────────────────
 
 export const useKanbanBoard = () => {
+    const queryClient = useQueryClient();
     const { currentUser, spawnWindow } = useOSStore();
 
     const isGuest = !currentUser || currentUser.type === 'guest';
@@ -187,6 +252,10 @@ export const useKanbanBoard = () => {
     const [groupBy, setGroupBy] = useState<GroupBy>('none');
 
     const idbSyncTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const localTaskCounterRef = useRef(0);
+    // Tracks optimistic task IDs whose create API succeeded without returning an apiId,
+    // so the next API merge drops them instead of keeping duplicates alongside server tasks.
+    const resolvedWithoutIdRef = useRef<Set<string>>(new Set());
     // Always-current snapshot of data — lets updateTask avoid a stale closure
     const dataRef = useRef(data);
     useEffect(() => { dataRef.current = data; }, [data]);
@@ -243,7 +312,9 @@ export const useKanbanBoard = () => {
     useEffect(() => {
         if (!apiTasksSucceeded || isGuest || !apiTasksResponse) return;
         const apiTasks = apiTasksResponse.rows ?? [];
-        setData(current => mergeApiTasksIntoBoard(current, apiTasks));
+        const resolved = new Set(resolvedWithoutIdRef.current);
+        resolvedWithoutIdRef.current.clear();
+        setData(current => mergeApiTasksIntoBoard(current, apiTasks, resolved));
         // Let isLoading stay false — apiTasksLoading is shown separately
     }, [apiTasksSucceeded, apiTasksResponse, isGuest]);
 
@@ -306,7 +377,8 @@ export const useKanbanBoard = () => {
         const val = content.trim();
         if (!val || isReadOnly) return;
 
-        const localId = `task-${Date.now()}`;
+        localTaskCounterRef.current += 1;
+        const localId = `task-${Date.now()}-${localTaskCounterRef.current}`;
         const newTask: Task = {
             id: localId,
             content: val,
@@ -329,16 +401,23 @@ export const useKanbanBoard = () => {
                 { title: val, priority: toApiPriority('Medium'), severity: toApiSeverity('Minor') },
                 {
                     onSuccess: (res) => {
-                        // Pass the full response — extractApiId unwraps ApiResponse wrapper if present
                         const apiId = extractApiId(res);
-                        if (apiId) {
-                            setData(prev => ({
-                                ...prev,
-                                tasks: { ...prev.tasks, [localId]: { ...prev.tasks[localId], apiId } },
-                            }));
+                        if (apiId !== undefined) {
+                            const canonicalId = `task-api-${apiId}`;
+                            setData(prev => reconcileCreatedTask(prev, localId, apiId));
+                            setSelectedTaskId(prev => (prev === localId ? canonicalId : prev));
+                        } else {
+                            // Server didn't return an ID — drop this optimistic entry once
+                            // the refreshed task list arrives from the API.
+                            resolvedWithoutIdRef.current.add(localId);
+                            queryClient.invalidateQueries({ queryKey: kanbanKeys.all });
                         }
                     },
-                    onError: () => toast.error('Failed to save task to server.'),
+                    onError: () => {
+                        setData(prev => removeTaskFromBoard(prev, localId));
+                        setSelectedTaskId(prev => (prev === localId ? null : prev));
+                        toast.error('Failed to save task to server.');
+                    },
                 }
             );
         }

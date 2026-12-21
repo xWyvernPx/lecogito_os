@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { EvidenceImage } from '@/features/timeline/types';
+import { EvidenceImage, isVideoEvidence } from '@/features/timeline/types';
+import { RetroVideoPlayer } from '@/components/ui/RetroVideoPlayer';
 
 export const Lightbox: React.FC<{ image: EvidenceImage; onClose: () => void }> = ({ image, onClose }) => {
     // Handle Escape key
@@ -35,11 +36,21 @@ export const Lightbox: React.FC<{ image: EvidenceImage; onClose: () => void }> =
                 onClick={(e) => e.stopPropagation()}
              >
                  <div className="relative border-4 border-white shadow-[0_0_50px_rgba(0,0,0,0.5)] bg-black">
-                    <img 
-                        src={image.url} 
-                        className="max-w-full max-h-[80vh] object-contain" 
-                        alt={image.caption}
-                    />
+                    {isVideoEvidence(image) ? (
+                        <RetroVideoPlayer
+                            src={image.url}
+                            title={image.caption || 'EVIDENCE VIDEO'}
+                            subtitle="EVIDENCE ARCHIVE"
+                            autoPlay
+                            className="w-[85vw] max-w-4xl h-[70vh] max-h-[640px] border-0"
+                        />
+                    ) : (
+                        <img 
+                            src={image.url} 
+                            className="max-w-full max-h-[80vh] object-contain" 
+                            alt={image.caption}
+                        />
+                    )}
                  </div>
                  
                  <div className="mt-6 bg-black/80 text-white border border-white/20 px-6 py-3 rounded-sm flex flex-col items-center">

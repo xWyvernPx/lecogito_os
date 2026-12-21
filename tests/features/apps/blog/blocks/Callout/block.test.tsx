@@ -38,10 +38,10 @@ describe('Callout block', () => {
         expect(screen.getByText('Preview content')).toBeInTheDocument();
     });
 
-    it('renders the editable callout shell with a fallback label', () => {
+    it('renders the editable callout shell with a fallback label and full width classes', () => {
         const contentRef = vi.fn();
 
-        render(
+        const { container } = render(
             <CalloutBlockView
                 block={{
                     props: {
@@ -55,5 +55,6 @@ describe('Callout block', () => {
 
         expect(screen.getByText('Tip')).toBeInTheDocument();
         expect(contentRef).toHaveBeenCalled();
+        expect(container.firstChild).toHaveClass('w-full', 'min-w-0');
     });
 });

@@ -14,7 +14,7 @@ export const CalloutBlockView: React.FC<CalloutBlockProps> = ({ block, contentRe
 
     return (
         <div
-            className={`border-l-4 rounded-sm shadow-sm overflow-hidden my-3 ${config.border} ${config.bg}`}
+            className={`w-full min-w-0 border-l-4 rounded-sm shadow-sm overflow-hidden my-3 ${config.border} ${config.bg}`}
         >
             <div
                 className={`px-3 py-2 flex items-center gap-2 font-bold ${config.color} border-b border-black/5`}
@@ -22,7 +22,7 @@ export const CalloutBlockView: React.FC<CalloutBlockProps> = ({ block, contentRe
                 <config.icon size={16} />
                 <span>{title || config.label}</span>
             </div>
-            <div ref={contentRef} className="px-3 py-3 prose prose-stone prose-sm prose-headings:font-bold max-w-none" />
+            <div ref={contentRef} className="w-full min-h-[1.5em] px-3 py-3 prose prose-stone prose-sm prose-headings:font-bold max-w-none" />
         </div>
     );
 };

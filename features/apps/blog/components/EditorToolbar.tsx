@@ -24,6 +24,7 @@ interface TableConfig {
 
 interface EditorToolbarProps {
     insertText: (before: string, after?: string) => void;
+    insertCodeBlock?: () => void;
     insertTable: () => void;
     insertCallout: (type?: string) => void;
     calloutType: string;
@@ -35,10 +36,12 @@ interface EditorToolbarProps {
     setShowTableTool: (v: boolean) => void;
     tableConfig: TableConfig;
     setTableConfig: React.Dispatch<React.SetStateAction<TableConfig>>;
+    showSocialTools?: boolean;
 }
 
 export const EditorToolbar: React.FC<EditorToolbarProps> = ({
     insertText,
+    insertCodeBlock,
     insertTable,
     insertCallout,
     calloutType,
@@ -50,9 +53,11 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
     setShowTableTool,
     tableConfig,
     setTableConfig,
+    showSocialTools = true,
 }) => (
     <div className="px-4 py-2 border-b border-stone-200 bg-stone-50 flex flex-wrap items-center gap-1 z-20 relative">
         <button
+            type="button"
             onClick={() => insertText('**', '**')}
             className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
             title="Empower (Bold)"
@@ -61,6 +66,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             <Bold size={16} />
         </button>
         <button
+            type="button"
             onClick={() => insertText('*', '*')}
             className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
             title="Italicize"
@@ -69,6 +75,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             <Italic size={16} />
         </button>
         <button
+            type="button"
             onClick={() => insertText('`', '`')}
             className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
             title="Rune (Inline Code)"
@@ -77,7 +84,8 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             <Code size={16} />
         </button>
         <button
-            onClick={() => insertText('\n```\n', '\n```\n')}
+            type="button"
+            onClick={() => (insertCodeBlock ? insertCodeBlock() : insertText('\n```\n', '\n```\n'))}
             className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
             title="Chamber (Code Block)"
             aria-label="Code block"
@@ -86,6 +94,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         </button>
         <div className="w-px h-5 bg-stone-300 mx-1" />
         <button
+            type="button"
             onClick={() => insertText('[', '](url)')}
             className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
             title="Link Portal"
@@ -93,6 +102,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             <Link size={16} />
         </button>
         <button
+            type="button"
             onClick={() => insertText('![alt](', ')')}
             className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
             title="Illusion (Image)"
@@ -100,6 +110,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             <ImageIcon size={16} />
         </button>
         <button
+            type="button"
             onClick={onUploadMedia}
             className="p-1.5 hover:bg-stone-200 rounded text-stone-700"
             title="Upload media files"
@@ -110,6 +121,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         {/* Table tool */}
         <div className="relative">
             <button
+                type="button"
                 onClick={() => setShowTableTool(!showTableTool)}
                 className={`p-1.5 rounded text-stone-700 ${
                     showTableTool
@@ -129,6 +141,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                         <span className="text-xs font-mono">Cols:</span>
                         <div className="flex items-center gap-2">
                             <button
+                                type="button"
                                 onClick={() =>
                                     setTableConfig(p => ({
                                         ...p,
@@ -143,6 +156,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                                 {tableConfig.cols}
                             </span>
                             <button
+                                type="button"
                                 onClick={() =>
                                     setTableConfig(p => ({
                                         ...p,
@@ -159,6 +173,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                         <span className="text-xs font-mono">Rows:</span>
                         <div className="flex items-center gap-2">
                             <button
+                                type="button"
                                 onClick={() =>
                                     setTableConfig(p => ({
                                         ...p,
@@ -173,6 +188,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                                 {tableConfig.rows}
                             </span>
                             <button
+                                type="button"
                                 onClick={() =>
                                     setTableConfig(p => ({
                                         ...p,
@@ -186,6 +202,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={insertTable}
                         className="w-full py-1 bg-os-accent text-white text-xs font-bold border border-black shadow-[1px_1px_0_0_#000] hover:translate-y-[1px] hover:shadow-none transition-all"
                     >
@@ -218,6 +235,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                 <option value="quote">Quote</option>
             </select>
             <button
+                type="button"
                 onClick={() => insertCallout(calloutType)}
                 className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
                 title="Insert Callout block"
@@ -225,21 +243,28 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                 <StickyNote size={14} /> Callout
             </button>
         </div>
-        <div className="w-px h-5 bg-stone-300 mx-1" />
-        <button
-            onClick={() => insertText('@')}
-            className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
-        >
-            <AtSign size={14} /> Mention
-        </button>
-        <button
-            onClick={() => insertText('[')}
-            className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
-        >
-            <Link2 size={14} /> Backlink
-        </button>
+        {showSocialTools && (
+            <>
+                <div className="w-px h-5 bg-stone-300 mx-1" />
+                <button
+                    type="button"
+                    onClick={() => insertText('@')}
+                    className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
+                >
+                    <AtSign size={14} /> Mention
+                </button>
+                <button
+                    type="button"
+                    onClick={() => insertText('[')}
+                    className="flex items-center gap-1 px-2 py-1 hover:bg-stone-200 rounded text-stone-700 text-xs font-bold"
+                >
+                    <Link2 size={14} /> Backlink
+                </button>
+            </>
+        )}
         <div className="flex-1" />
         <button
+            type="button"
             onClick={() => setShowPreview(!showPreview)}
             className={`flex items-center gap-2 px-2 py-1 rounded text-xs font-bold ${
                 showPreview

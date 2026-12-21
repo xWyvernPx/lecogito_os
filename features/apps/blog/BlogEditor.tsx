@@ -261,6 +261,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
                     toolbar={
                         <EditorToolbar
                             insertText={editor.insertText}
+                            insertCodeBlock={editor.insertCodeBlock}
                             insertTable={editor.insertTable}
                             insertCallout={editor.insertCallout}
                             calloutType={editor.calloutType}

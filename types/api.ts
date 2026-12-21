@@ -346,6 +346,7 @@ export interface LifeEventDto {
   location: string;
   status: EventStatus;
   published: boolean;
+  mediaHighlights?: MediaHighlightInformation[];
   createdDate?: string;
   lastModifiedDate?: string;
 }

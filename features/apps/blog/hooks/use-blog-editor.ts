@@ -13,6 +13,7 @@ import type { BlogPost } from '../utils';
 import { DEFAULT_SEARCH_REQUEST } from '../utils';
 import { BlogContentFacade } from '../blog-content-facade';
 import { useEntityEditor } from '@/components/editor/use-entity-editor';
+import { insertCalloutBlock, insertCodeBlock as insertCodeBlockHelper } from '@/components/editor/schema';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -180,26 +181,11 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     };
 
     const insertCallout = (type = calloutType) => {
-        if (!entity.blocknote) return;
+        insertCalloutBlock(entity.blocknote, type);
+    };
 
-        const currentBlock = entity.blocknote.getTextCursorPosition().block;
-        const insertedBlocks = entity.blocknote.insertBlocks(
-            [
-                {
-                    type: 'callout',
-                    props: {
-                        calloutType: type,
-                        title: '',
-                    },
-                },
-            ],
-            currentBlock,
-            'after',
-        );
-
-        if (insertedBlocks && insertedBlocks.length > 0) {
-            entity.blocknote.setTextCursorPosition(insertedBlocks[0]);
-        }
+    const insertCodeBlock = () => {
+        insertCodeBlockHelper(entity.blocknote);
     };
 
     const insertTable = () => {
@@ -321,6 +307,7 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         handleInput,
         handleKeyDown,
         insertText,
+        insertCodeBlock,
         insertTable,
         insertCallout,
         calloutType,

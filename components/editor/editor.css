@@ -1,0 +1,45 @@
+/* Shared BlockNote editor & renderer styles */
+
+/* Code block styling with visible language selector and Shiki theme variables */
+.bn-block-content[data-content-type="codeBlock"] {
+    position: relative;
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid #44403c;
+    background-color: var(--prosemirror-highlight-bg, #1c1917);
+    color: var(--prosemirror-highlight, #f5f5f4);
+}
+
+.bn-block-content[data-content-type="codeBlock"] > pre {
+    padding: 36px 20px 20px;
+    width: 100%;
+    overflow-x: auto;
+}
+
+.bn-block-content[data-content-type="codeBlock"] > div > select {
+    opacity: 0.75;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+    top: 8px;
+    left: 14px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--prosemirror-highlight, #e7e5e4);
+    font-family: "Courier Prime", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+}
+
+.bn-block-content[data-content-type="codeBlock"] > div > select > option {
+    color: #1c1917;
+    background-color: #ffffff;
+}
+
+.bn-block-content[data-content-type="codeBlock"]:hover > div > select,
+.bn-block-content[data-content-type="codeBlock"] > div > select:focus {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.16);
+}

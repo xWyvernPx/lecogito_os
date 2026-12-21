@@ -2,11 +2,12 @@ import React from 'react';
 import { Image as ImageIcon, Upload, Trash2, Loader2 } from 'lucide-react';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
+import './editor.css';
 import { BlockNoteView } from '@blocknote/mantine';
-import type { BlockNoteEditor } from '@blocknote/core';
+import type { AppBlockNoteEditor } from './schema';
 
 interface EntityEditorProps {
-    blocknote: BlockNoteEditor | null;
+    blocknote: AppBlockNoteEditor | null;
     title: string;
     setTitle: (t: string) => void;
     thumbnail: string | null;

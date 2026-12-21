@@ -49,6 +49,36 @@ export const BlogContentFacade = {
     WRITE_FORMAT: 'BLOCK' as BlogStorageContentType,
 
     /**
+     * Infer whether a stored content string is serialized BlockNote JSON ('BLOCK')
+     * or plain Markdown/text ('MARKDOWN'). Used by entities without an explicit contentType field.
+     */
+    detectContentType(content: string | undefined): 'BLOCK' | 'MARKDOWN' {
+        const trimmed = content?.trim();
+        if (!trimmed || !trimmed.startsWith('[')) {
+            return 'MARKDOWN';
+        }
+        try {
+            const parsed: unknown = JSON.parse(trimmed);
+            if (
+                Array.isArray(parsed) &&
+                parsed.length > 0 &&
+                parsed.every(
+                    item =>
+                        typeof item === 'object' &&
+                        item !== null &&
+                        'type' in item &&
+                        typeof (item as { type: unknown }).type === 'string',
+                )
+            ) {
+                return 'BLOCK';
+            }
+        } catch {
+            // Not valid JSON — fall back to Markdown
+        }
+        return 'MARKDOWN';
+    },
+
+    /**
      * Serialise the editor's current document to a storable string.
      * Returns a JSON array of BlockNote Block objects.
      */
