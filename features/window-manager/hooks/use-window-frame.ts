@@ -1,15 +1,19 @@
-// src/features/window-manager/hooks/use-window-frame.ts
 import React, { useState } from 'react';
-import { useDragControls } from 'framer-motion';
 import { useOSStore } from '../../os/stores/os-store';
-import { WindowDef } from '../../../types';
+import { clampPosition, TOP_BAR_HEIGHT } from '../../os/utils/layout';
+import type { WindowDef } from '../../../types';
 import { getAppDefinition } from '../../apps/registry';
 
+interface DragPosition {
+    x: number;
+    y: number;
+}
+
 export const useWindowFrame = (win: WindowDef) => {
-    const controls = useDragControls();
     const { focusWindow, closeWindow, updateWindow, spawnWindow, goBack, goForward, toggleMaximize } = useOSStore();
     const [searchQuery, setSearchQuery] = useState("");
     const [isSearchOpen, setIsSearchOpen] = useState(false);
+    const [dragPosition, setDragPosition] = useState<DragPosition | null>(null);
 
     // Resolve current content from history
     const currentContent = win.history && win.history[win.historyIndex] ? win.history[win.historyIndex].content : [];
@@ -31,19 +35,66 @@ export const useWindowFrame = (win: WindowDef) => {
         }
     };
 
-    // Fix: Ensure React namespace is available for PointerEvent
+    const handleTitleBarPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (win.isMaximized || e.button !== 0) return;
+        // Don't start dragging when pressing window control buttons
+        if ((e.target as HTMLElement).closest('button')) return;
+
+        e.preventDefault();
+        focusWindow(win.id);
+
+        const startPointerX = e.clientX;
+        const startPointerY = e.clientY;
+        const startWinX = win.x;
+        const startWinY = win.y;
+        const winW = win.w;
+        const winH = win.h;
+
+        let latestPos = clampPosition(startWinX, startWinY, winW, winH, {
+            width: window.innerWidth,
+            height: window.innerHeight,
+        });
+        setDragPosition(latestPos);
+
+        const onPointerMove = (moveEvent: PointerEvent) => {
+            const dx = moveEvent.clientX - startPointerX;
+            const dy = moveEvent.clientY - startPointerY;
+            latestPos = clampPosition(startWinX + dx, startWinY + dy, winW, winH, {
+                width: window.innerWidth,
+                height: window.innerHeight,
+            });
+            setDragPosition(latestPos);
+        };
+
+        const finishDrag = () => {
+            document.removeEventListener('pointermove', onPointerMove);
+            document.removeEventListener('pointerup', finishDrag);
+            document.removeEventListener('pointercancel', finishDrag);
+            setDragPosition(null);
+            updateWindow(win.id, { x: latestPos.x, y: latestPos.y });
+        };
+
+        document.addEventListener('pointermove', onPointerMove);
+        document.addEventListener('pointerup', finishDrag);
+        document.addEventListener('pointercancel', finishDrag);
+    };
+
     const handleResizePointerDown = (e: React.PointerEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        
+
         const startX = e.clientX;
         const startY = e.clientY;
         const startW = win.w;
         const startH = win.h;
+        const winX = win.x;
+        const winY = win.y;
 
         const onPointerMove = (moveEvent: PointerEvent) => {
-            const newW = Math.max(300, startW + (moveEvent.clientX - startX));
-            const newH = Math.max(200, startH + (moveEvent.clientY - startY));
+            const maxW = Math.max(300, window.innerWidth - Math.max(0, winX));
+            const maxH = Math.max(200, window.innerHeight - TOP_BAR_HEIGHT - Math.max(0, winY));
+            const newW = Math.min(maxW, Math.max(300, startW + (moveEvent.clientX - startX)));
+            const newH = Math.min(maxH, Math.max(200, startH + (moveEvent.clientY - startY)));
             updateWindow(win.id, { w: newW, h: newH });
         };
 
@@ -66,9 +117,11 @@ export const useWindowFrame = (win: WindowDef) => {
                 zIndex: win.zIndex + 50, // Ensure maximized window is above others but below overlays
             };
         }
+        const posX = dragPosition ? dragPosition.x : win.x;
+        const posY = dragPosition ? dragPosition.y : win.y;
         return {
-            x: win.x,
-            y: win.y,
+            x: posX,
+            y: posY,
             width: win.w,
             height: win.h,
             zIndex: win.zIndex,
@@ -76,7 +129,7 @@ export const useWindowFrame = (win: WindowDef) => {
     };
 
     return {
-        controls,
+        isDragging: dragPosition !== null,
         searchQuery,
         setSearchQuery,
         isSearchOpen,
@@ -85,6 +138,7 @@ export const useWindowFrame = (win: WindowDef) => {
         appDef,
         canGoBack,
         canGoForward,
+        handleTitleBarPointerDown,
         handleResizePointerDown,
         getWindowStyles,
         actions: {

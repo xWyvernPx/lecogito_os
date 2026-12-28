@@ -118,6 +118,11 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
       component: loadApp(() => import('./excalidraw/components/ExcalidrawEditor'), 'ExcalidrawEditor'),
       hideToolbar: true,
       noPadding: true
+  },
+  'cs-lab': {
+      component: loadApp(() => import('./cs-lab/CSLab'), 'CSLab'),
+      hideToolbar: true,
+      noPadding: true
   }
 };
 

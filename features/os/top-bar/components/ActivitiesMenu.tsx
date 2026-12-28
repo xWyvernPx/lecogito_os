@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { Command, User, Monitor, Cpu, LayoutGrid, Calculator, Terminal, Folder, FileText, MessageSquare, Settings, Power, PackagePlus } from 'lucide-react';
+import { Command, User, Monitor, Cpu, LayoutGrid, Calculator, Terminal, Folder, FileText, MessageSquare, Settings, Power, PackagePlus, Database } from 'lucide-react';
 import { MenuDropdown, MenuItem, MenuDivider } from '@/features/os/top-bar/components/MenuPrimitives';
 import { useTranslation } from '@/features/os/hooks/use-translation';
 
@@ -39,6 +39,7 @@ export const ActivitiesMenu: React.FC<ActivitiesMenuProps> = ({ activeMenu, setA
                       { label: t('app.file_manager'), icon: <Folder />, onClick: () => spawnWindow('file-manager') },
                       { label: t('app.text_editor'), icon: <FileText />, onClick: () => spawnWindow('about') },
                       { label: t('app.ai_chat'), icon: <MessageSquare />, onClick: () => spawnWindow('chatbot') },
+                      { label: 'CS Lab', icon: <Database />, onClick: () => spawnWindow('cs-lab') },
                       { label: 'App Studio', icon: <PackagePlus />, onClick: () => spawnWindow('app-creator') },
                   ]} />
                   <MenuItem icon={<Folder />} label={t('menu.recent_files')} subItems={[

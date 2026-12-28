@@ -11,6 +11,7 @@ import { idbStorage } from './idb-storage';
 import {
     clampPosition,
     calculateWindowPosition,
+    TOP_BAR_HEIGHT,
     type ViewportDimensions,
 } from '../utils/layout';
 
@@ -74,11 +75,26 @@ export const useWindowStore = create<WindowStore>()(
                 const existing = windows.find(w => w.id === id);
 
                 if (existing) {
+                    const safeW = Math.max(0, Math.min(existing.w, viewport.width));
+                    const safeH = Math.max(
+                        0,
+                        Math.min(existing.h, Math.max(0, viewport.height - TOP_BAR_HEIGHT))
+                    );
+                    const clamped = clampPosition(
+                        existing.x,
+                        existing.y,
+                        safeW,
+                        safeH,
+                        viewport
+                    );
                     const updates: Partial<WindowDef> & Record<string, unknown> = {
                         zIndex: nextZIndex,
                         isActive: true,
                         isMinimized: false,
                         workspace: currentWorkspace,
+                        w: safeW,
+                        h: safeH,
+                        ...clamped,
                     };
 
                     if (preset?.content) {
@@ -115,13 +131,22 @@ export const useWindowStore = create<WindowStore>()(
                 const { x, y, w, h, shouldMaximize } =
                     calculateWindowPosition(id, viewport, preset);
 
+                const mergedW = Math.max(0, Math.min(preset?.w ?? w, viewport.width));
+                const mergedH = Math.max(
+                    0,
+                    Math.min(preset?.h ?? h, Math.max(0, viewport.height - TOP_BAR_HEIGHT))
+                );
+                const mergedPos = clampPosition(
+                    preset?.x ?? x,
+                    preset?.y ?? y,
+                    mergedW,
+                    mergedH,
+                    viewport
+                );
+
                 const newWin: WindowDef = {
                     id,
                     title: initialTitle,
-                    x,
-                    y,
-                    w,
-                    h,
                     zIndex: nextZIndex,
                     isActive: true,
                     isMinimized: false,
@@ -135,6 +160,10 @@ export const useWindowStore = create<WindowStore>()(
                     ],
                     historyIndex: 0,
                     ...preset,
+                    w: mergedW,
+                    h: mergedH,
+                    x: mergedPos.x,
+                    y: mergedPos.y,
                 };
 
                 set({
@@ -227,10 +256,13 @@ export const useWindowStore = create<WindowStore>()(
             recenterWindows: viewport =>
                 set(state => ({
                     windows: state.windows.map(w => {
-                        const safeW = Math.min(w.w, viewport.width);
-                        const safeH = Math.min(
-                            w.h,
-                            viewport.height - 36
+                        const safeW = Math.max(0, Math.min(w.w, viewport.width));
+                        const safeH = Math.max(
+                            0,
+                            Math.min(
+                                w.h,
+                                Math.max(0, viewport.height - TOP_BAR_HEIGHT)
+                            )
                         );
                         const { x, y } = clampPosition(
                             w.x,
@@ -306,6 +338,14 @@ export const useWindowStore = create<WindowStore>()(
                 windows: state.windows,
                 nextZIndex: state.nextZIndex,
             }),
+            onRehydrateStorage: () => state => {
+                if (state && typeof window !== 'undefined') {
+                    state.recenterWindows({
+                        width: window.innerWidth,
+                        height: window.innerHeight,
+                    });
+                }
+            },
         }
     )
 );

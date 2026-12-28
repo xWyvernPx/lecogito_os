@@ -45,6 +45,7 @@ export function App() {
     caffeineLevel,
     recenterWindows,
     repositionIcons,
+    repositionWidgets,
     toggleCommandPalette,
     toggleShortcuts
   } = useOSStore();
@@ -75,15 +76,17 @@ export function App() {
     if (!_hasHydrated) return;
     recenterWindows();
     repositionIcons();
+    repositionWidgets();
     
     const handleResize = () => {
         recenterWindows();
         repositionIcons();
+        repositionWidgets();
     };
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [_hasHydrated, recenterWindows, repositionIcons]);
+  }, [_hasHydrated, recenterWindows, repositionIcons, repositionWidgets]);
 
   useEffect(() => {
     if (!_hasHydrated) return;
@@ -167,8 +170,8 @@ export function App() {
               <TopBar />
             </div>
 
-            <div className="absolute inset-0 top-9 pointer-events-none">
-               <div className="w-full h-full relative pointer-events-none">
+            <div className="absolute inset-0 top-9 overflow-y-auto overflow-x-hidden pointer-events-none">
+               <div className="w-full min-h-full relative pointer-events-none">
                  {icons.map(icon => (
                    <DesktopIcon 
                      key={icon.id}

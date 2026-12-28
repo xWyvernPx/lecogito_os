@@ -8,6 +8,10 @@ import {
     clampPosition,
     calculateWindowPosition,
     repositionIconsInViewport,
+    clampWidgetPosition,
+    repositionWidgetsInViewport,
+    getWidgetSize,
+    WIDGET_PADDING,
     TOP_BAR_HEIGHT,
     ICON_GRID_W,
     ICON_GRID_H,
@@ -17,7 +21,7 @@ import {
     VIEWPORT_PADDING,
     type ViewportDimensions,
 } from '@/features/os/utils/layout';
-import type { DesktopIconDef } from '@/types';
+import type { DesktopIconDef, WidgetDef } from '@/types';
 
 // ── Helpers ─────────────────────────────────────────────────────────
 const vp = (width = 1920, height = 1080): ViewportDimensions => ({
@@ -169,4 +173,109 @@ describe('repositionIconsInViewport', () => {
         expect(result[0].x).toBe(ICON_START_X);
         expect(result[0].y).toBe(ICON_START_Y);
     });
+
+    it('reflows all icons without overlap on small viewports', () => {
+        const icons = Array.from({ length: 13 }, (_, idx) =>
+            icon(`i-${idx}`, (idx % 4) * 100 + 20, Math.floor(idx / 4) * 120 + 40)
+        );
+        for (const viewport of [vp(375, 667), vp(320, 568), vp(640, 360), vp(200, 200)]) {
+            const result = repositionIconsInViewport(icons, viewport);
+            expect(result).toHaveLength(icons.length);
+            for (let i = 0; i < result.length; i++) {
+                for (let j = i + 1; j < result.length; j++) {
+                    const dx = Math.abs(result[i].x - result[j].x);
+                    const dy = Math.abs(result[i].y - result[j].y);
+                    expect(dx >= 60 || dy >= 60).toBe(true);
+                }
+            }
+            // Idempotent on subsequent resize calls
+            expect(repositionIconsInViewport(result, viewport)).toBe(result);
+        }
+    });
+
+    it('separates icons previously stacked at the same position', () => {
+        const stacked = Array.from({ length: 6 }, (_, idx) =>
+            icon(`s-${idx}`, ICON_START_X, ICON_START_Y)
+        );
+        for (const viewport of [vp(1920, 1080), vp(375, 667)]) {
+            const result = repositionIconsInViewport(stacked, viewport);
+            for (let i = 0; i < result.length; i++) {
+                for (let j = i + 1; j < result.length; j++) {
+                    const dx = Math.abs(result[i].x - result[j].x);
+                    const dy = Math.abs(result[i].y - result[j].y);
+                    expect(dx >= 60 || dy >= 60).toBe(true);
+                }
+            }
+        }
+    });
 });
+
+// ── clampWidgetPosition & repositionWidgetsInViewport ───────────────
+describe('clampWidgetPosition', () => {
+    it('keeps valid positions inside viewport unchanged', () => {
+        const result = clampWidgetPosition(200, 120, 'player', vp(1280, 720));
+        expect(result).toEqual({ x: 200, y: 120 });
+    });
+
+    it('clamps negative x to left padding and y below the top bar', () => {
+        const result = clampWidgetPosition(-500, -40, 'player', vp(1280, 720));
+        expect(result).toEqual({ x: WIDGET_PADDING, y: TOP_BAR_HEIGHT + 8 });
+    });
+
+    it('clamps x and y when widget exceeds right and bottom edges', () => {
+        const viewport = vp(1000, 700);
+        const { w, h } = getWidgetSize('player');
+        const result = clampWidgetPosition(5000, 5000, 'player', viewport);
+        expect(result).toEqual({
+            x: viewport.width - w - WIDGET_PADDING,
+            y: viewport.height - h - WIDGET_PADDING,
+        });
+    });
+
+    it('handles narrow mobile viewports smaller than widget width', () => {
+        const result = clampWidgetPosition(300, 10, 'clock', vp(360, 640));
+        expect(result.x).toBe(WIDGET_PADDING);
+        expect(result.y).toBe(TOP_BAR_HEIGHT + 8);
+    });
+});
+
+describe('repositionWidgetsInViewport', () => {
+    const widget = (
+        id: string,
+        type: WidgetDef['type'],
+        x: number,
+        y: number
+    ): WidgetDef => ({ id, type, x, y, isOpen: true });
+
+    it('returns the same array reference when all widgets are inside bounds', () => {
+        const widgets = [
+            widget('w1', 'player', 900, 120),
+            widget('w2', 'clock', 100, 60),
+        ];
+        const result = repositionWidgetsInViewport(widgets, vp(1280, 720));
+        expect(result).toBe(widgets);
+    });
+
+    it('pulls off-screen widgets back into the visible viewport', () => {
+        const widgets = [
+            widget('left', 'player', -800, 100),
+            widget('right', 'clock', 3000, 2000),
+            widget('top', 'kanban-timer', 200, 0),
+        ];
+        const viewport = vp(800, 600);
+        const result = repositionWidgetsInViewport(widgets, viewport);
+
+        for (const w of result) {
+            const size = getWidgetSize(w.type);
+            expect(w.x).toBeGreaterThanOrEqual(WIDGET_PADDING);
+            expect(w.y).toBeGreaterThanOrEqual(TOP_BAR_HEIGHT + 8);
+            expect(w.x).toBeLessThanOrEqual(
+                viewport.width - Math.min(size.w, viewport.width - WIDGET_PADDING * 2) - WIDGET_PADDING
+            );
+            expect(w.y).toBeLessThanOrEqual(viewport.height - size.h - WIDGET_PADDING);
+        }
+        // Idempotent on second pass
+        expect(repositionWidgetsInViewport(result, viewport)).toBe(result);
+    });
+});
+

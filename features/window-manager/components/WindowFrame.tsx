@@ -1,5 +1,5 @@
 
-import React, { useRef } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, AlignLeft, Bold, Italic, Share2, Search, Minimize2, Square, ChevronLeft, ChevronRight, Minus } from 'lucide-react';
 import { WindowDef } from '../../../types';
@@ -13,7 +13,7 @@ interface WindowFrameProps {
 
 export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
   const {
-      controls,
+      isDragging,
       searchQuery,
       setSearchQuery,
       isSearchOpen,
@@ -22,14 +22,13 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
       appDef,
       canGoBack,
       canGoForward,
+      handleTitleBarPointerDown,
       handleResizePointerDown,
       getWindowStyles,
       actions
   } = useWindowFrame(win);
   
   const { minimizeWindow } = useOSStore();
-
-  const constraintsRef = useRef(null);
 
   // Determine layout flags based on App Definition
   const hideToolbar = appDef?.hideToolbar || false;
@@ -48,29 +47,12 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
 
   return (
     <motion.div
-      drag={!win.isMaximized}
-      dragListener={false} 
-      dragControls={controls}
-      dragMomentum={false}
-      dragElastic={0.05}
-      // Clamping happens in the store onDragEnd, but constraints provide visual feedback
-      dragConstraints={{ 
-          top: 0, 
-          left: 0, 
-          right: window.innerWidth - win.w, 
-          bottom: window.innerHeight - win.h - 36 
-      }}
       onPointerDown={actions.focus}
-      onDragEnd={(_e, info) => {
-          if(!win.isMaximized) {
-              actions.updatePosition(win.x + info.offset.x, win.y + info.offset.y);
-          }
-      }}
-      initial={{ scale: 0.9, opacity: 0, y: 20 }}
-      animate={{ scale: 1, opacity: 1, y: 0, ...baseStyles }}
+      initial={{ scale: 0.9, opacity: 0, x: baseStyles.x, y: baseStyles.y + 12 }}
+      animate={{ scale: 1, opacity: 1, ...baseStyles }}
       exit={{ scale: 0.95, opacity: 0, filter: "blur(4px)", transition: { duration: 0.15 } }}
-      transition={{ type: "spring", stiffness: 300, damping: 25 }}
-      style={{ position: 'absolute', display: displayStyle }} 
+      transition={isDragging ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 25 }}
+      style={{ position: 'absolute', top: 0, left: 0, display: displayStyle }} 
       className="flex-col pointer-events-auto shadow-2xl"
     >
       <div className={`absolute inset-0 bg-black translate-x-2 translate-y-2 pointer-events-none ${win.isMaximized ? 'hidden' : ''}`} />
@@ -78,9 +60,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win }) => {
       <div className={`relative flex-1 flex flex-col ${containerBgClass} border-2 border-os-border overflow-hidden h-full transition-shadow duration-300 ${!win.isMaximized ? 'hover:shadow-[0_0_25px_rgba(0,0,0,0.1)]' : ''}`}>
         {/* Title Bar */}
         <div 
-          onPointerDown={(e) => {
-              if(!win.isMaximized) controls.start(e);
-          }}
+          onPointerDown={handleTitleBarPointerDown}
           onDoubleClick={actions.maximize}
           className={`h-8 border-b-2 border-os-border flex items-center justify-between px-2 ${!win.isMaximized ? 'cursor-grab active:cursor-grabbing' : ''} select-none
             ${win.isActive ? 'bg-os-accent' : 'bg-stone-300'}

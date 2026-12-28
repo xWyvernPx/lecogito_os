@@ -39,6 +39,12 @@ export const APP_PRESETS: Record<string, { title: string; content: ContentItem[]
           { type: 'kanban-board' }
       ]
   },
+  'cs-lab': {
+      title: 'CS Lab — Database Internals',
+      content: [
+          { type: 'cs-lab' }
+      ]
+  },
   'cursor-picker': {
       title: 'CURSOR_CFG.SYS',
       content: [

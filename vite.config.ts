@@ -54,6 +54,10 @@ export default defineConfig(({ mode }) => {
         allowedHosts: true,
       },
       plugins: [react(), idbHmrResetPlugin(autoResetIdb)],
+      optimizeDeps: {
+        entries: ['index.html'],
+        exclude: ['pdfjs-dist'],
+      },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),

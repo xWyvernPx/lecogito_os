@@ -140,4 +140,65 @@ describe('DesktopStore', () => {
             expect(icon.y).toBeLessThan(600);
         });
     });
+
+    // ------ repositionWidgets & widget clamping ---------------------------
+    describe('repositionWidgets', () => {
+        it('pulls off-screen widgets into the viewport', () => {
+            useDesktopStore.setState({
+                widgets: [
+                    {
+                        id: 'oob-left',
+                        type: 'player',
+                        x: -600,
+                        y: 10,
+                        isOpen: true,
+                    },
+                    {
+                        id: 'oob-right',
+                        type: 'clock',
+                        x: 4000,
+                        y: 3000,
+                        isOpen: true,
+                    },
+                ],
+            });
+            useDesktopStore
+                .getState()
+                .repositionWidgets({ width: 1024, height: 768 });
+            const [left, right] = useDesktopStore.getState().widgets;
+            expect(left.x).toBeGreaterThanOrEqual(16);
+            expect(left.y).toBeGreaterThanOrEqual(44);
+            expect(right.x).toBeLessThanOrEqual(1024 - 420 - 16);
+            expect(right.y).toBeLessThanOrEqual(768 - 180 - 16);
+        });
+
+        it('clamps moveWidget coordinates inside the viewport', () => {
+            const w = useDesktopStore.getState().widgets[0];
+            useDesktopStore.getState().moveWidget(w.id, -999, -999);
+            const updated = useDesktopStore
+                .getState()
+                .widgets.find(x => x.id === w.id)!;
+            expect(updated.x).toBeGreaterThanOrEqual(16);
+            expect(updated.y).toBeGreaterThanOrEqual(44);
+        });
+
+        it('clamps an off-screen widget back into view when toggled open', () => {
+            useDesktopStore.setState({
+                widgets: [
+                    {
+                        id: 'hidden-oob',
+                        type: 'player',
+                        x: 9999,
+                        y: 9999,
+                        isOpen: false,
+                    },
+                ],
+            });
+            useDesktopStore.getState().toggleWidget('hidden-oob');
+            const updated = useDesktopStore.getState().widgets[0];
+            expect(updated.isOpen).toBe(true);
+            expect(updated.x).toBeLessThan(window.innerWidth);
+            expect(updated.y).toBeLessThan(window.innerHeight);
+        });
+    });
 });

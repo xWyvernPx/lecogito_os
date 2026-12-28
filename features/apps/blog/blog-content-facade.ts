@@ -16,13 +16,22 @@
  *   BlogContentFacade.slugify(text)                                     // heading ID helper
  */
 
+import {
+    extractFlipbookExcerpt,
+    extractFlipbookHeadings,
+    parseFlipbookManifest,
+} from './flipbook/types';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyEditor = import('@blocknote/core').BlockNoteEditor<any, any, any>;
 
-export type BlogStorageContentType = 'BLOCK' | 'MARKDOWN' | 'RICH_TEXT' | 'CODE_BLOCK' | 'EXCALIDRAW';
+export type BlogStorageContentType = 'BLOCK' | 'MARKDOWN' | 'RICH_TEXT' | 'CODE_BLOCK' | 'EXCALIDRAW' | 'FLIPBOOK';
 
 export const isExcalidrawContentType = (contentType: BlogStorageContentType | string | undefined): boolean =>
     contentType?.toUpperCase() === 'EXCALIDRAW';
+
+export const isFlipbookContentType = (contentType: BlogStorageContentType | string | undefined): boolean =>
+    contentType?.toUpperCase() === 'FLIPBOOK';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -139,6 +148,10 @@ export const BlogContentFacade = {
     ): string {
         if (!content) return '';
 
+        if (isFlipbookContentType(contentType)) {
+            return extractFlipbookExcerpt(parseFlipbookManifest(content), maxLen);
+        }
+
         let text = '';
 
         if (contentType === 'BLOCK') {
@@ -182,6 +195,12 @@ export const BlogContentFacade = {
         contentType: BlogStorageContentType | string | undefined,
     ): Array<{ level: number; text: string; id: string }> {
         if (!content) return [];
+
+        if (isFlipbookContentType(contentType)) {
+            return extractFlipbookHeadings(parseFlipbookManifest(content)).map(
+                ({ level, text, id }) => ({ level, text, id }),
+            );
+        }
 
         if (contentType === 'BLOCK') {
             try {

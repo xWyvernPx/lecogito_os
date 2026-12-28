@@ -126,6 +126,7 @@ export const MusicPlayerWidget: React.FC = () => {
                         <span>{formatTime(duration)}</span>
                     </div>
                     <div 
+                        data-no-drag
                         className="h-3 w-full bg-os-bg border-2 border-os-border relative cursor-pointer hover:bg-os-border transition-colors"
                         onClick={(e) => {
                             if (!audioRef.current) return;

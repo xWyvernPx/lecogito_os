@@ -17,6 +17,7 @@ import {
   Share2,
   Layers,
   Pencil,
+  BookOpen,
 } from "lucide-react";
 import { RetroBadge, RetroButton } from "../../../components/ui/retro-ui";
 import { AnimatePresence, motion } from "framer-motion";
@@ -31,11 +32,13 @@ import {
   DEFAULT_BLOG_CRITERIA,
   type BlogPost,
 } from "./utils";
-import { BlogContentFacade } from './blog-content-facade';
+import { BlogContentFacade, isFlipbookContentType } from './blog-content-facade';
+import { useLocalFlipbookStore } from './flipbook/store';
 
 interface BlogArchiveProps {
   onBack: () => void;
   onCompose: () => void;
+  onComposeFlipbook?: () => void;
   onSettings?: () => void;
   onPostClick: (post: BlogPost) => void;
   onEditPost?: (post: BlogPost) => void;
@@ -44,6 +47,7 @@ interface BlogArchiveProps {
 export const BlogArchive: React.FC<BlogArchiveProps> = ({
   onBack,
   onCompose,
+  onComposeFlipbook,
   onSettings,
   onPostClick,
   onEditPost,
@@ -72,22 +76,31 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
   const { data: categoriesData } = useCategories(DEFAULT_SEARCH_REQUEST);
   const { data: usersData } = useUsers(DEFAULT_SEARCH_REQUEST);
 
-  // Convert API data to local format
+  const localFlipbooks = useLocalFlipbookStore((s) => s.localFlipbooks);
+
+  // Convert API data to local format and merge local flipbooks (deduplicated)
   const posts = useMemo(() => {
-    return blogsData?.rows?.map(blogDtoToPost) || [];
-  }, [blogsData]);
+    const apiPosts = blogsData?.rows?.map(blogDtoToPost) || [];
+    const seen = new Set(apiPosts.map((p) => p.id));
+    const mergedLocal = localFlipbooks.filter((p) => !seen.has(p.id));
+    return [...mergedLocal, ...apiPosts];
+  }, [blogsData, localFlipbooks]);
 
   const series = useMemo(() => {
     return seriesData?.rows?.map(serieDtoToLocal) || [];
   }, [seriesData]);
 
   const categories = useMemo(() => {
-    return categoriesData?.rows?.map((cat) => cat.name) || [];
-  }, [categoriesData]);
+    const apiCats = categoriesData?.rows?.map((cat) => cat.name) || [];
+    const localCats = localFlipbooks.map((p) => p.category).filter(Boolean);
+    return Array.from(new Set([...apiCats, ...localCats]));
+  }, [categoriesData, localFlipbooks]);
 
   const authors = useMemo(() => {
-    return usersData?.rows?.map((user) => user.fullName) || [];
-  }, [usersData]);
+    const apiAuthors = usersData?.rows?.map((user) => user.fullName) || [];
+    const localAuthors = localFlipbooks.map((p) => p.author).filter(Boolean);
+    return Array.from(new Set([...apiAuthors, ...localAuthors]));
+  }, [usersData, localFlipbooks]);
 
   const filteredPosts = posts.filter((post) => {
     if (selectedCategory !== "All" && post.category !== selectedCategory)
@@ -189,7 +202,17 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          {onComposeFlipbook && (
+            <RetroButton
+              variant="secondary"
+              size="sm"
+              onClick={onComposeFlipbook}
+              icon={<BookOpen size={12} />}
+            >
+              New Flipbook
+            </RetroButton>
+          )}
           {isAdmin && (
             <RetroButton
               variant="secondary"
@@ -430,6 +453,11 @@ export const BlogArchive: React.FC<BlogArchiveProps> = ({
                     <span className="text-xs text-stone-400 font-mono">
                       {post.date}
                     </span>
+                    {isFlipbookContentType(post.contentType) && (
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-os-accent">
+                        · <BookOpen size={11} /> Flipbook · {post.readTime}
+                      </span>
+                    )}
                     {post.serieId && (
                       <span className="text-[10px] font-bold text-os-accent border border-os-accent/30 px-1.5 py-0.5 rounded-full flex items-center gap-1">
                         <Layers size={8} /> {getSeriesName(post.serieId)}

@@ -282,6 +282,18 @@ export const HandDrawnIcon: React.FC<HandDrawnIconProps> = ({ type, size = 48, c
           <path d="M29 20V36" stroke={strokeColor} strokeWidth={strokeWidth} strokeLinecap="round"/>
         </svg>
       );
+    case 'lab':
+      return (
+        <svg width={size} height={size} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+          <rect x="6" y="6" width="36" height="36" rx="5" fill="#FAF3E9" stroke={strokeColor} strokeWidth={strokeWidth} />
+          <path d="M12 16H36M12 24H36M12 32H36" stroke="#D8CBB8" strokeWidth="1" strokeDasharray="2 2" />
+          <ellipse cx="24" cy="17" rx="10" ry="3.5" fill="#FDECE5" stroke={strokeColor} strokeWidth="2" />
+          <path d="M14 17V31C14 32.933 18.477 34.5 24 34.5C29.523 34.5 34 32.933 34 31V17" fill="#E1F0E5" stroke={strokeColor} strokeWidth="2" />
+          <path d="M14 24C14 25.933 18.477 27.5 24 27.5C29.523 27.5 34 25.933 34 24" stroke={strokeColor} strokeWidth="2" />
+          <ellipse cx="24" cy="17" rx="10" ry="3.5" fill="#FDECE5" stroke={strokeColor} strokeWidth="2" />
+          <circle cx="34" cy="13" r="4" fill="#9A3412" stroke={strokeColor} strokeWidth="1.5" />
+        </svg>
+      );
     default:
       return (
         <svg width={size} height={size} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>

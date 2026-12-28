@@ -278,5 +278,59 @@ describe('WindowStore', () => {
             expect(w.w).toBeLessThanOrEqual(800);
             expect(w.h).toBeLessThanOrEqual(600 - 36);
         });
+
+        it('clamps windows saved far off-screen to the left back into view', () => {
+            spawnTestWindow('lost-left');
+            useWindowStore.setState({
+                windows: useWindowStore.getState().windows.map(w => ({
+                    ...w,
+                    x: -1200,
+                    y: -300,
+                    w: 1180,
+                    h: 760,
+                })),
+            });
+            useWindowStore.getState().recenterWindows({ width: 900, height: 600 });
+            const w = useWindowStore
+                .getState()
+                .windows.find(w => w.id === 'lost-left')!;
+            expect(w.x).toBe(0);
+            expect(w.y).toBe(0);
+            expect(w.w).toBeLessThanOrEqual(900);
+            expect(w.h).toBeLessThanOrEqual(600 - 36);
+        });
+
+        it('clamps off-screen windows on reactivation and creation with presets', () => {
+            spawnTestWindow('offscreen-existing');
+            useWindowStore.setState({
+                windows: useWindowStore.getState().windows.map(w =>
+                    w.id === 'offscreen-existing' ? { ...w, x: -900, y: -200, w: 1200 } : w
+                ),
+            });
+            useWindowStore.getState().spawnWindow('offscreen-existing', undefined, 1, {
+                width: 800,
+                height: 600,
+            });
+            const existing = useWindowStore
+                .getState()
+                .windows.find(w => w.id === 'offscreen-existing')!;
+            expect(existing.x).toBeGreaterThanOrEqual(0);
+            expect(existing.y).toBeGreaterThanOrEqual(0);
+            expect(existing.w).toBeLessThanOrEqual(800);
+
+            useWindowStore.getState().spawnWindow(
+                'offscreen-preset',
+                { x: -800, y: -150, w: 2000, h: 1200 },
+                1,
+                { width: 800, height: 600 }
+            );
+            const created = useWindowStore
+                .getState()
+                .windows.find(w => w.id === 'offscreen-preset')!;
+            expect(created.x).toBeGreaterThanOrEqual(0);
+            expect(created.y).toBeGreaterThanOrEqual(0);
+            expect(created.w).toBeLessThanOrEqual(800);
+            expect(created.h).toBeLessThanOrEqual(600 - 36);
+        });
     });
 });

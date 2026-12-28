@@ -12,6 +12,8 @@ import { blogDtoToPost, DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST } from './
 import { useBlogSearch } from '@/services';
 import { useOSStore } from '@/features/os/stores/os-store';
 import { WindowDef, ContentItem } from '../../types';
+import { useLocalFlipbookStore } from './blog/flipbook/store';
+import type { BlogEditorMode } from './blog/hooks/use-blog-editor';
 
 interface BlogNewsProps {
     win: WindowDef;
@@ -32,9 +34,11 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
     const [view, setView] = useState<ViewState>('HOME');
     const [activePost, setActivePost] = useState<BlogPost | null>(null);
     const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
+    const [editorInitialMode, setEditorInitialMode] = useState<BlogEditorMode | undefined>(undefined);
 
     const { currentUser } = useOSStore();
     const isAdmin = currentUser?.type === 'admin';
+    const localFlipbooks = useLocalFlipbookStore(s => s.localFlipbooks);
 
     // Fetch API posts (needed for deep link resolution)
     const { data: blogsData } = useBlogSearch(DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST);
@@ -45,7 +49,15 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
             if (item.view) setView(item.view);
             return;
         }
-        // Try mock data first (instant), then API data
+        // Try local flipbooks first, then mock data, then API data
+        const localFlipbook = localFlipbooks.find(
+            p => p.id === item.postId || p.uuid === item.postId
+        );
+        if (localFlipbook) {
+            setActivePost(localFlipbook);
+            setView('READ');
+            return;
+        }
         const mockPost = BLOG_POSTS.find(p => p.id === item.postId);
         if (mockPost) {
             setActivePost(mockPost);
@@ -60,10 +72,17 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
             setActivePost(apiPost);
             setView('READ');
         }
-    }, [item.postId, item.view, blogsData]);
+    }, [item.postId, item.view, blogsData, localFlipbooks]);
 
     const handleEditPost = (post: BlogPost) => {
         setEditingPost(post);
+        setEditorInitialMode(undefined);
+        setView('EDITOR');
+    };
+
+    const handleComposeFlipbook = () => {
+        setEditingPost(null);
+        setEditorInitialMode('FLIPBOOK');
         setView('EDITOR');
     };
 
@@ -76,10 +95,12 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
         return (
             <BlogEditor 
                 editPost={editingPost ?? undefined}
-                onCancel={() => { setEditingPost(null); setView('ARCHIVE'); }} 
+                initialMode={editorInitialMode}
+                onCancel={() => { setEditingPost(null); setEditorInitialMode(undefined); setView('ARCHIVE'); }} 
                 onPublish={() => {
                     setEditingPost(null);
-                    setView('HOME');
+                    setEditorInitialMode(undefined);
+                    setView('ARCHIVE');
                 }}
                 onOpenReviewPage={() => setView('REVIEW')}
             />
@@ -112,7 +133,8 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
         return (
             <BlogArchive 
                 onBack={() => setView('HOME')} 
-                onCompose={() => { setEditingPost(null); setView('EDITOR'); }}
+                onCompose={() => { setEditingPost(null); setEditorInitialMode('BLOCK'); setView('EDITOR'); }}
+                onComposeFlipbook={handleComposeFlipbook}
                 onSettings={() => setView('SETTINGS')}
                 onPostClick={handleReadPost}
                 onEditPost={handleEditPost}
@@ -134,6 +156,7 @@ export const BlogNews: React.FC<BlogNewsProps> = ({ win, contentItem }) => {
         <BlogHome 
             onNavigateToArchive={() => setView('ARCHIVE')} 
             onPostClick={handleReadPost}
+            onComposeFlipbook={handleComposeFlipbook}
         />
     );
 };

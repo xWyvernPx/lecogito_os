@@ -65,6 +65,15 @@ function repositionIcons() {
     useDesktopStore.getState().repositionIcons(viewport);
 }
 
+/** Reposition widgets that fell outside the current viewport. */
+function repositionWidgets() {
+    const viewport = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+    };
+    useDesktopStore.getState().repositionWidgets(viewport);
+}
+
 /** Login — set user session + transition system to 'running'. */
 function login(user: UserProfile) {
     useUserStore.getState().login(user);
@@ -85,9 +94,10 @@ function sortIcons() {
     useDesktopStore.getState().sortIcons();
 }
 
-/** Reset desktop icons to default positions. */
+/** Reset desktop icons to default positions, fitted to the current viewport. */
 function resetDesktop() {
     useDesktopStore.getState().resetDesktop();
+    repositionIcons();
 }
 
 export function useOSStore() {
@@ -181,6 +191,7 @@ export function useOSStore() {
         restoreWindow,
         recenterWindows,
         repositionIcons,
+        repositionWidgets,
         login,
         logout,
         sortIcons,

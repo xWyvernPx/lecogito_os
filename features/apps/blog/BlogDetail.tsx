@@ -12,7 +12,8 @@ import { blogDtoToPost, serieDtoToLocal, DEFAULT_SEARCH_REQUEST, DEFAULT_BLOG_CR
 import { useWindowStore } from '../../os/stores/window-store';
 import { buildWindowPath } from '../../os/hooks/use-window-url';
 import { BlogContentRenderer } from './components/BlogContentRenderer';
-import { BlogContentFacade, slugify } from './blog-content-facade';
+import { BlogContentFacade, isFlipbookContentType } from './blog-content-facade';
+import { useLocalFlipbookStore } from './flipbook/store';
 
 interface BlogDetailProps {
     post: BlogPost;
@@ -24,11 +25,16 @@ interface BlogDetailProps {
 
 
 export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBack, winId }) => {
-    const [currentPost, setCurrentPost] = useState<BlogDto>(initialPost);
+    const [currentPost, setCurrentPost] = useState<BlogPost>(initialPost);
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [activeId, setActiveId] = useState<string>('');
     const [isShareOpen, setIsShareOpen] = useState(false);
+    const [activeFlipbookPage, setActiveFlipbookPage] = useState<{
+        pageIndex: number;
+        seq: number;
+    } | null>(null);
+    const isFlipbook = isFlipbookContentType(currentPost.contentType);
     
     // Sidebar Visibility States
     const [showLeftSidebar, setShowLeftSidebar] = useState(false);
@@ -55,10 +61,15 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
     const { data: blogsData } = useBlogSearch(DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST);
     const { data: seriesData } = useSeries(DEFAULT_SEARCH_REQUEST);
 
-    // Convert API data to local format
+    const localFlipbooks = useLocalFlipbookStore(s => s.localFlipbooks);
+
+    // Convert API data to local format and merge local flipbooks
     const posts = useMemo(() => {
-        return blogsData?.rows?.map(blogDtoToPost) || [];
-    }, [blogsData]);
+        const apiPosts = blogsData?.rows?.map(blogDtoToPost) || [];
+        const seen = new Set(apiPosts.map(p => p.id));
+        const mergedLocal = localFlipbooks.filter(p => !seen.has(p.id));
+        return [...mergedLocal, ...apiPosts];
+    }, [blogsData, localFlipbooks]);
 
     const series = useMemo(() => {
         return seriesData?.rows?.map(serieDtoToLocal) || [];
@@ -115,6 +126,14 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
     }, [headings, currentPost]);
 
     const scrollToHeading = (id: string) => {
+        if (isFlipbook && id.startsWith('flipbook-page-')) {
+            const pageIndex = parseInt(id.replace('flipbook-page-', ''), 10);
+            if (!Number.isNaN(pageIndex)) {
+                setActiveId(id);
+                setActiveFlipbookPage({ pageIndex, seq: Date.now() });
+                return;
+            }
+        }
         const el = document.getElementById(id);
         if (el) {
             el.scrollIntoView({ behavior: 'smooth' });
@@ -282,7 +301,11 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
                         </div>
                     )}
 
-                    <div className="max-w-4xl mx-auto px-8 md:px-12 py-12 transition-all duration-300">
+                    <div
+                        className={`${
+                            isFlipbook ? 'max-w-6xl px-4 sm:px-8 py-8' : 'max-w-4xl px-8 md:px-12 py-12'
+                        } mx-auto transition-all duration-300`}
+                    >
                         {/* Series Header (Mobile/Inline) */}
                         {currentSeries && (
                             <div className="mb-8 flex items-center gap-2 text-xs font-bold text-os-accent uppercase tracking-widest border-b border-os-accent/20 pb-2">
@@ -290,38 +313,68 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ post: initialPost, onBac
                             </div>
                         )}
 
-                        {/* Main Featured Image */}
-                        {currentPost.thumbnail && (
+                        {/* Main Featured Image (omitted for Flipbooks since the book cover opens directly) */}
+                        {!isFlipbook && currentPost.thumbnail && (
                             <div className="w-full aspect-[16/9] mb-12 overflow-hidden bg-stone-100 rounded-sm">
                                 <img src={currentPost.thumbnail} className="w-full h-full object-cover" alt={currentPost.title} />
                             </div>
                         )}
 
                         {/* Article Header */}
-                        <header className="mb-12">
-                            <h1 className="text-4xl md:text-5xl font-black text-stone-900 leading-[1.1] mb-8 font-sans tracking-tight">
+                        <header className={isFlipbook ? 'mb-6' : 'mb-12'}>
+                            <h1 className={`${isFlipbook ? 'text-2xl md:text-4xl mb-4' : 'text-4xl md:text-5xl mb-8'} font-black text-stone-900 leading-[1.1] font-sans tracking-tight`}>
                                 {currentPost.title}
                             </h1>
 
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 flex-wrap">
                                 <div className="w-8 h-8 rounded-full border border-stone-200 overflow-hidden bg-stone-100">
-                                    <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${currentPost.author}`} alt={currentPost.author} />
+                                    <img
+                                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+                                            typeof currentPost.author === 'string'
+                                                ? currentPost.author
+                                                : (currentPost.author as unknown as BlogDto['author'])?.fullName || 'author',
+                                        )}`}
+                                        alt={
+                                            typeof currentPost.author === 'string'
+                                                ? currentPost.author
+                                                : (currentPost.author as unknown as BlogDto['author'])?.fullName || 'Author'
+                                        }
+                                    />
                                 </div>
-                                <div className="flex items-center gap-2 text-sm font-medium">
-                                    <span className="text-stone-900 font-bold">{currentPost?.author?.fullName}</span>
-                                    <span className="text-stone-400">{currentPost.date}</span>
-                                    <button className="text-stone-900 underline font-bold">
+                                <div className="flex items-center gap-2 text-sm font-medium flex-wrap">
+                                    <span className="text-stone-900 font-bold">
+                                        {typeof currentPost.author === 'string'
+                                            ? currentPost.author
+                                            : (currentPost.author as unknown as BlogDto['author'])?.fullName}
+                                    </span>
+                                    <span className="text-stone-400">·</span>
+                                    <span className="text-stone-500">{currentPost.date}</span>
+                                    <span className="text-stone-400">·</span>
+                                    <span className="text-stone-900 font-bold">
                                         {currentPost.category}
-                                    </button>
+                                    </span>
+                                    {isFlipbook && (
+                                        <>
+                                            <span className="text-stone-400">·</span>
+                                            <span className="font-mono text-xs text-os-accent font-bold">
+                                                Interactive Flipbook
+                                            </span>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         </header>
 
-                        {/* Article body — BLOCK or Markdown rendered via facade */}
+                        {/* Article body — BLOCK, Markdown, or Interactive FLIPBOOK via facade */}
                         <article className="markdown-content">
                             <BlogContentRenderer
                                 content={currentPost.content || currentPost.excerpt}
                                 contentType={currentPost.contentType}
+                                title={currentPost.title}
+                                activeFlipbookPage={activeFlipbookPage}
+                                onFlipbookPageChange={pageIndex =>
+                                    setActiveId(`flipbook-page-${pageIndex}`)
+                                }
                             />
                         </article>
 

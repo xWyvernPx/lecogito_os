@@ -22,11 +22,11 @@ export const ClockWidget: React.FC = () => {
   const formattedTime = time.toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 transition-all hover:bg-black/5 rounded-3xl select-none text-center cursor-default group whitespace-nowrap">
+    <div className="flex flex-col items-center justify-center p-4 sm:p-6 max-w-[420px] transition-all hover:bg-black/5 rounded-3xl select-none text-center cursor-default group whitespace-nowrap">
       
       {/* Day Name (WEDNESDAY) */}
       <div className="relative z-10">
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white tracking-[0.2em] drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]" 
+          <h1 className="text-3xl sm:text-5xl font-black text-white tracking-[0.12em] drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]" 
               style={{ fontFamily: '"Inter", sans-serif' }}>
             {dayName}
           </h1>
@@ -36,12 +36,12 @@ export const ClockWidget: React.FC = () => {
       </div>
 
       {/* Date (03 AUGUST, 2022.) */}
-      <div className="mt-4 text-sm md:text-lg font-bold text-white/90 tracking-[0.15em] drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] uppercase">
+      <div className="mt-3 text-xs sm:text-base font-bold text-white/90 tracking-[0.12em] drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] uppercase">
           {formattedDate}
       </div>
 
       {/* Time (- 17:41 -) */}
-      <div className="mt-3 text-lg md:text-xl font-bold text-white tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] opacity-80 group-hover:opacity-100 transition-opacity">
+      <div className="mt-2 text-base sm:text-lg font-bold text-white tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] opacity-80 group-hover:opacity-100 transition-opacity">
           - {formattedTime} -
       </div>
     </div>

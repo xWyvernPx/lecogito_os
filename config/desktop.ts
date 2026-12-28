@@ -49,10 +49,12 @@ export const INITIAL_ICONS: DesktopIconDef[] = [
     
     // New Kanban App Icon
     { id: 'kanban-board', label: 'FLOW', type: 'kanban', x: 320, y: 160 },
+    { id: 'cs-lab', label: 'CS_LAB', type: 'lab', x: 320, y: 280 },
 ];
 
 // --- Initial Widgets ---
+const initialViewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
 export const INITIAL_WIDGETS: WidgetDef[] = [
-    { id: 'widget-clock', type: 'clock', x: window.innerWidth - 300, y: 40, isOpen: false },
-    { id: 'widget-player', type: 'player', x: window.innerWidth - 320, y: 180, isOpen: true }
+    { id: 'widget-clock', type: 'clock', x: Math.max(16, initialViewportW - 460), y: 48, isOpen: false },
+    { id: 'widget-player', type: 'player', x: Math.max(16, initialViewportW - 344), y: 120, isOpen: true }
 ];

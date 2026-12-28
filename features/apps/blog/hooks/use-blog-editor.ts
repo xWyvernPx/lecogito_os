@@ -11,13 +11,24 @@ import {
 } from '@/services';
 import type { BlogPost } from '../utils';
 import { DEFAULT_SEARCH_REQUEST } from '../utils';
-import { BlogContentFacade } from '../blog-content-facade';
+import { BlogContentFacade, isFlipbookContentType } from '../blog-content-facade';
 import { useEntityEditor } from '@/components/editor/use-entity-editor';
 import { insertCalloutBlock, insertCodeBlock as insertCodeBlockHelper } from '@/components/editor/schema';
+import {
+    createEmptyFlipbookManifest,
+    extractFlipbookExcerpt,
+    generateFlipbookId,
+    parseFlipbookManifest,
+    serializeFlipbookManifest,
+    type FlipbookManifest,
+} from '../flipbook/types';
+import { useLocalFlipbookStore } from '../flipbook/store';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+
+export type BlogEditorMode = 'BLOCK' | 'FLIPBOOK';
 
 export type SuggestionType = 'mention' | 'backlink' | null;
 
@@ -45,7 +56,11 @@ const EMPTY_SUGGESTION: SuggestionState = {
 // Hook
 // ---------------------------------------------------------------------------
 
-export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
+export function useBlogEditor(
+    onPublish: () => void,
+    editPost?: BlogPost,
+    initialMode?: BlogEditorMode,
+) {
     // ── API data ────────────────────────────────────────────────────────
     const { data: categoriesData } = useCategories(DEFAULT_SEARCH_REQUEST);
     const { data: seriesData } = useSeries(DEFAULT_SEARCH_REQUEST);
@@ -73,6 +88,16 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
     });
 
     // ── Form state ──────────────────────────────────────────────────────
+    const [editorMode, setEditorMode] = useState<BlogEditorMode>(() =>
+        initialMode ?? (isFlipbookContentType(editPost?.contentType) ? 'FLIPBOOK' : 'BLOCK'),
+    );
+    const [flipbookManifest, setFlipbookManifest] = useState<FlipbookManifest>(() => {
+        if (isFlipbookContentType(editPost?.contentType)) {
+            const parsed = parseFlipbookManifest(editPost?.content);
+            if (parsed) return parsed;
+        }
+        return createEmptyFlipbookManifest();
+    });
     const [category, setCategory] = useState(editPost?.category ?? '');
     const [serieId, setSerieId] = useState(editPost?.serieId ?? '');
     // markdown is derived from the editor (display/preview only)
@@ -103,7 +128,7 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         if (!entity.blocknote) return;
 
         // Hydrate editor from editPost content (supports BLOCK JSON and legacy Markdown)
-        if (editPost?.content) {
+        if (editPost?.content && !isFlipbookContentType(editPost.contentType)) {
             BlogContentFacade.hydrate(entity.blocknote, editPost.content, editPost.contentType);
         }
 
@@ -222,15 +247,37 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
             return;
         }
 
-        const serialisedContent = entity.blocknote ? BlogContentFacade.serialize(entity.blocknote) : '';
+        const isFlipbookSave = editorMode === 'FLIPBOOK' || saveOverride?.contentType === 'FLIPBOOK';
+        const serialisedContent = isFlipbookSave
+            ? serializeFlipbookManifest(flipbookManifest)
+            : entity.blocknote
+              ? BlogContentFacade.serialize(entity.blocknote)
+              : '';
+
         const titleForSave = saveOverride?.title ?? entity.title;
         const contentForSave = saveOverride?.content ?? serialisedContent;
-        const contentTypeForSave = (saveOverride?.contentType ?? BlogContentFacade.WRITE_FORMAT) as BlogDto['contentType'];
-        const descriptionForSave = saveOverride?.description ?? BlogContentFacade.toExcerpt(contentForSave, contentTypeForSave);
-        const thumbnailForSave = saveOverride?.thumbnailUrl ?? (entity.thumbnail || undefined);
+        const contentTypeForSave = (
+            saveOverride?.contentType ?? (isFlipbookSave ? 'FLIPBOOK' : BlogContentFacade.WRITE_FORMAT)
+        ) as BlogDto['contentType'];
+        const descriptionForSave =
+            saveOverride?.description ??
+            (isFlipbookSave
+                ? extractFlipbookExcerpt(flipbookManifest)
+                : BlogContentFacade.toExcerpt(contentForSave, contentTypeForSave));
+
+        const firstImagePageUrl = isFlipbookSave
+            ? flipbookManifest.pages.find(p => p.imageUrl && !p.imageUrl.startsWith('idb://'))?.imageUrl
+            : undefined;
+        const thumbnailForSave =
+            saveOverride?.thumbnailUrl ??
+            (entity.thumbnail || firstImagePageUrl || undefined);
 
         if (!titleForSave.trim() || !contentForSave.trim()) {
-            toast.warning('The scroll is empty! The ravens refuse to carry it.');
+            toast.warning(
+                isFlipbookSave
+                    ? 'Give your Flipbook a title before saving.'
+                    : 'The scroll is empty! The ravens refuse to carry it.',
+            );
             return;
         }
 
@@ -240,6 +287,43 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         const selectedSerie = seriesData?.rows.find(
             s => s.id?.toString() === serieId
         );
+
+        const persistLocallyAsFlipbook = (notice: string) => {
+            const localId =
+                editPost?.id?.startsWith('local-flipbook-')
+                    ? editPost.id
+                    : generateFlipbookId('local-flipbook');
+            const localPost: BlogPost = {
+                id: localId,
+                uuid: editPost?.uuid || localId,
+                title: titleForSave.trim(),
+                excerpt: descriptionForSave,
+                content: contentForSave,
+                contentType: 'FLIPBOOK',
+                category: selectedCategory?.name || category || 'Design & Editorial',
+                date: new Date().toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: '2-digit',
+                    year: 'numeric',
+                }),
+                author: editPost?.author || 'Cogito Press Studio',
+                readTime: `${flipbookManifest.pages.length} pages`,
+                thumbnail:
+                    thumbnailForSave ||
+                    'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=80',
+                serieId: selectedSerie?.id?.toString() || serieId || undefined,
+                status,
+            };
+            useLocalFlipbookStore.getState().saveLocalFlipbook(localPost);
+            toast.success(notice);
+            onPublish();
+        };
+
+        // If editing a local sandbox flipbook, save directly back to the local shelf
+        if (isFlipbookSave && editPost?.id?.startsWith('local-flipbook-')) {
+            persistLocallyAsFlipbook('Flipbook updated in Local Sandbox Shelf.');
+            return;
+        }
 
         const newBlog: Partial<BlogDto> = {
             title: titleForSave,
@@ -254,7 +338,7 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         };
 
         try {
-            if (editPost) {
+            if (editPost && !Number.isNaN(Number(editPost.id))) {
                 const updateDto: BlogDto = {
                     ...newBlog,
                     id: Number(editPost.id),
@@ -266,6 +350,12 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
             }
             onPublish();
         } catch {
+            if (isFlipbookSave) {
+                persistLocallyAsFlipbook(
+                    'Saved to Local Flipbook Sandbox (backend FLIPBOOK enum unavailable or offline).',
+                );
+                return;
+            }
             toast.error('Failed to save the scroll. Please try again.');
         }
     };
@@ -277,6 +367,10 @@ export function useBlogEditor(onPublish: () => void, editPost?: BlogPost) {
         ...entity,
 
         // Blog-specific form state
+        editorMode,
+        setEditorMode,
+        flipbookManifest,
+        setFlipbookManifest,
         category,
         setCategory,
         serieId,

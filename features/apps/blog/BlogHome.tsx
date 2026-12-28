@@ -1,27 +1,34 @@
 import React, { useMemo } from 'react';
-import { Coffee, Anchor, MessageSquare, Sparkles, ChevronRight, Info, HelpCircle, Layers } from 'lucide-react';
+import { Coffee, Anchor, MessageSquare, Sparkles, ChevronRight, Info, HelpCircle, Layers, BookOpen } from 'lucide-react';
 import { RetroButton, RetroBadge } from '../../../components/ui/retro-ui';
 import { SLACK_FEED, LATEST_QUESTIONS } from './data';
 import { useBlogSearch, useSeries } from '@/services';
 import { blogDtoToPost, serieDtoToLocal, DEFAULT_SEARCH_REQUEST, DEFAULT_BLOG_CRITERIA, type BlogPost } from './utils';
-import { BlogContentFacade } from './blog-content-facade';
+import { BlogContentFacade, isFlipbookContentType } from './blog-content-facade';
+import { useLocalFlipbookStore } from './flipbook/store';
 
 interface BlogHomeProps {
     onNavigateToArchive: () => void;
     onPostClick: (post: BlogPost) => void;
+    onComposeFlipbook?: () => void;
 }
 
-export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostClick }) => {
+export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostClick, onComposeFlipbook }) => {
   const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   
   // Fetch data from API
   const { data: blogsData, isLoading: blogsLoading } = useBlogSearch(DEFAULT_BLOG_CRITERIA, DEFAULT_SEARCH_REQUEST);
   const { data: seriesData, isLoading: seriesLoading } = useSeries(DEFAULT_SEARCH_REQUEST);
 
-  // Convert API data to local format
+  const localFlipbooks = useLocalFlipbookStore(s => s.localFlipbooks);
+
+  // Convert API data to local format and merge local flipbooks (deduplicated)
   const posts = useMemo(() => {
-    return blogsData?.rows?.map(blogDtoToPost) || [];
-  }, [blogsData]);
+    const apiPosts = blogsData?.rows?.map(blogDtoToPost) || [];
+    const seen = new Set(apiPosts.map(p => p.id));
+    const mergedLocal = localFlipbooks.filter(p => !seen.has(p.id));
+    return [...mergedLocal, ...apiPosts];
+  }, [blogsData, localFlipbooks]);
 
   const series = useMemo(() => {
     return seriesData?.rows?.map(serieDtoToLocal) || [];
@@ -68,9 +75,20 @@ export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostC
              </div>
              <h1 className="text-xl md:text-2xl font-black tracking-tight font-serif uppercase">Community News</h1>
         </div>
-        <div className="flex items-center gap-2 justify-end w-1/4 text-stone-500">
-            <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-            <span className="text-[10px] font-bold uppercase tracking-wider">All systems operational</span>
+        <div className="flex items-center gap-3 justify-end w-1/4 text-stone-500">
+            {onComposeFlipbook && (
+                <button
+                    onClick={onComposeFlipbook}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-stone-900 font-mono text-[10px] font-bold uppercase tracking-wider text-stone-900 hover:bg-stone-900 hover:text-white whitespace-nowrap shrink-0 transition-colors"
+                >
+                    <BookOpen size={11} />
+                    Flipbook Studio
+                </button>
+            )}
+            <div className="hidden xl:flex items-center gap-2">
+                <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                <span className="text-[10px] font-bold uppercase tracking-wider">All systems operational</span>
+            </div>
         </div>
       </div>
 
@@ -144,7 +162,15 @@ export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostC
                              <img src={featuredPost.thumbnail} alt={featuredPost.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                         </div>
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="text-[11px] font-bold text-stone-400 uppercase tracking-widest">Newsletter</div>
+                            <div className="text-[11px] font-bold text-stone-400 uppercase tracking-widest flex items-center gap-1.5">
+                                {isFlipbookContentType(featuredPost.contentType) ? (
+                                    <span className="text-os-accent inline-flex items-center gap-1">
+                                        <BookOpen size={12} /> Interactive Flipbook · {featuredPost.readTime}
+                                    </span>
+                                ) : (
+                                    'Newsletter'
+                                )}
+                            </div>
                             {featuredPost.serieId && (
                                 <span className="text-[10px] font-bold text-os-accent border border-os-accent/30 px-1.5 py-0.5 rounded-full flex items-center gap-1 uppercase tracking-wide">
                                     <Layers size={10} /> {getSeriesName(featuredPost.serieId)}
@@ -166,7 +192,15 @@ export const BlogHome: React.FC<BlogHomeProps> = ({ onNavigateToArchive, onPostC
                         <article key={post.id} onClick={() => onPostClick(post)} className="grid grid-cols-1 md:grid-cols-12 gap-6 group cursor-pointer items-center">
                             <div className="md:col-span-8">
                                 <div className="flex items-center gap-2 mb-1">
-                                    <div className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Blog</div>
+                                    <div className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">
+                                        {isFlipbookContentType(post.contentType) ? (
+                                            <span className="text-os-accent inline-flex items-center gap-1">
+                                                <BookOpen size={10} /> Flipbook
+                                            </span>
+                                        ) : (
+                                            'Blog'
+                                        )}
+                                    </div>
                                     {post.serieId && (
                                         <span className="text-[9px] font-bold text-os-accent flex items-center gap-1 uppercase">
                                             <Layers size={8} /> Series

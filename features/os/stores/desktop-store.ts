@@ -5,7 +5,12 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { DesktopIconDef, WidgetDef } from '@/types';
 import { INITIAL_ICONS, INITIAL_WIDGETS } from '@/config/desktop';
-import { repositionIconsInViewport, type ViewportDimensions } from '../utils/layout';
+import {
+    repositionIconsInViewport,
+    repositionWidgetsInViewport,
+    clampWidgetPosition,
+    type ViewportDimensions,
+} from '../utils/layout';
 import { idbStorage } from './idb-storage';
 
 // ---------------------------------------------------------------------------
@@ -29,6 +34,7 @@ export interface DesktopActions {
     moveWidget: (id: string, x: number, y: number) => void;
     addWidget: (widget: WidgetDef) => void;
     removeWidget: (id: string) => void;
+    repositionWidgets: (viewport: ViewportDimensions) => void;
 }
 
 export type DesktopStore = DesktopState & DesktopActions;
@@ -78,28 +84,63 @@ export const useDesktopStore = create<DesktopStore>()(
 
             toggleWidget: (id) =>
                 set(state => ({
-                    widgets: state.widgets.map(w =>
-                        w.id === id ? { ...w, isOpen: !w.isOpen } : w
-                    ),
+                    widgets: state.widgets.map(w => {
+                        if (w.id !== id) return w;
+                        const nextOpen = !w.isOpen;
+                        if (nextOpen && typeof window !== 'undefined') {
+                            const clamped = clampWidgetPosition(w.x, w.y, w.type, {
+                                width: window.innerWidth,
+                                height: window.innerHeight,
+                            });
+                            return { ...w, isOpen: true, ...clamped };
+                        }
+                        return { ...w, isOpen: nextOpen };
+                    }),
                 })),
 
             moveWidget: (id, x, y) =>
                 set(state => ({
-                    widgets: state.widgets.map(w =>
-                        w.id === id ? { ...w, x, y } : w
-                    ),
+                    widgets: state.widgets.map(w => {
+                        if (w.id !== id) return w;
+                        if (typeof window !== 'undefined') {
+                            const clamped = clampWidgetPosition(x, y, w.type, {
+                                width: window.innerWidth,
+                                height: window.innerHeight,
+                            });
+                            return { ...w, ...clamped };
+                        }
+                        return { ...w, x, y };
+                    }),
                 })),
 
             addWidget: (widget) =>
-                set(state => ({
-                    widgets: state.widgets.some(w => w.id === widget.id)
-                        ? state.widgets.map(w => w.id === widget.id ? { ...w, isOpen: true } : w)
-                        : [...state.widgets, widget],
-                })),
+                set(state => {
+                    const pos =
+                        typeof window !== 'undefined'
+                            ? clampWidgetPosition(widget.x, widget.y, widget.type, {
+                                  width: window.innerWidth,
+                                  height: window.innerHeight,
+                              })
+                            : { x: widget.x, y: widget.y };
+                    return {
+                        widgets: state.widgets.some(w => w.id === widget.id)
+                            ? state.widgets.map(w =>
+                                  w.id === widget.id
+                                      ? { ...w, isOpen: true, ...clampWidgetPosition(w.x, w.y, w.type, { width: typeof window !== 'undefined' ? window.innerWidth : 1280, height: typeof window !== 'undefined' ? window.innerHeight : 800 }) }
+                                      : w
+                              )
+                            : [...state.widgets, { ...widget, ...pos }],
+                    };
+                }),
 
             removeWidget: (id) =>
                 set(state => ({
                     widgets: state.widgets.filter(w => w.id !== id),
+                })),
+
+            repositionWidgets: (viewport) =>
+                set(state => ({
+                    widgets: repositionWidgetsInViewport(state.widgets, viewport),
                 })),
         }),
         {
@@ -109,6 +150,16 @@ export const useDesktopStore = create<DesktopStore>()(
                 icons: state.icons,
                 widgets: state.widgets,
             }),
+            onRehydrateStorage: () => state => {
+                if (state && typeof window !== 'undefined') {
+                    const viewport = {
+                        width: window.innerWidth,
+                        height: window.innerHeight,
+                    };
+                    state.repositionIcons(viewport);
+                    state.repositionWidgets(viewport);
+                }
+            },
         }
     )
 );

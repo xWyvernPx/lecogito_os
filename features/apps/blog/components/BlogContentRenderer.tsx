@@ -14,7 +14,7 @@
  *   />
  */
 
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { Suspense, lazy, useMemo, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import '@blocknote/core/fonts/inter.css';
@@ -25,7 +25,18 @@ import { useCreateBlockNote } from '@blocknote/react';
 import { appEditorSchema } from '@/components/editor/schema';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CalloutBlock } from '@/components/ui/CalloutBlock';
-import { isExcalidrawContentType, slugify } from '../blog-content-facade';
+import {
+    isExcalidrawContentType,
+    isFlipbookContentType,
+    slugify,
+} from '../blog-content-facade';
+import { parseFlipbookManifest } from '../flipbook/types';
+
+const LazyFlipbookReader = lazy(() =>
+    import('../flipbook/components/FlipbookReader').then(m => ({
+        default: m.FlipbookReader,
+    })),
+);
 
 // ---------------------------------------------------------------------------
 // Helper to flatten React children to a plain string (for heading IDs)
@@ -212,14 +223,55 @@ export interface BlogContentRendererProps {
     contentType: string | undefined;
     /** Extra CSS class applied to the wrapping div */
     className?: string;
+    /** Optional title passed to FlipbookReader */
+    title?: string;
+    /** Optional external jump-to-page trigger for FLIPBOOK posts */
+    activeFlipbookPage?: { pageIndex: number; seq: number } | null;
+    /** Optional callback fired when active flipbook page changes */
+    onFlipbookPageChange?: (pageIndex: number) => void;
 }
 
 export const BlogContentRenderer: React.FC<BlogContentRendererProps> = ({
     content,
     contentType,
     className,
+    title,
+    activeFlipbookPage,
+    onFlipbookPageChange,
 }) => {
     const body = content ?? '';
+
+    if (isFlipbookContentType(contentType)) {
+        const manifest = parseFlipbookManifest(body);
+        if (!manifest) {
+            return (
+                <div className={className}>
+                    <div className="border-2 border-stone-900 bg-[#f7f3ea] p-6 font-mono text-xs text-stone-700">
+                        <p className="font-bold text-stone-900 mb-1">Flipbook manifest could not be parsed.</p>
+                        <p>Open this publication in The Scribe&apos;s Desk → Flipbook Studio to rebuild or re-import pages.</p>
+                    </div>
+                </div>
+            );
+        }
+        return (
+            <div className={className}>
+                <Suspense
+                    fallback={
+                        <div className="border-2 border-stone-900 bg-[#f5f1e8] p-12 text-center font-mono text-xs text-stone-600">
+                            Opening interactive flipbook…
+                        </div>
+                    }
+                >
+                    <LazyFlipbookReader
+                        manifest={manifest}
+                        title={title}
+                        activePageRequest={activeFlipbookPage}
+                        onPageChange={onFlipbookPageChange}
+                    />
+                </Suspense>
+            </div>
+        );
+    }
 
     if (contentType === 'BLOCK') {
         return <BlockContentRenderer content={body} className={className} />;
