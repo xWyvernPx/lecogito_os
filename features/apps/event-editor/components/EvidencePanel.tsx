@@ -180,7 +180,7 @@ export const EvidencePanel: React.FC<EvidencePanelProps> = ({
                         });
                         return (
                         <div key={idx} className="relative group animate-in fade-in slide-in-from-bottom-2 duration-300">
-                            <div className="bg-white p-3 pb-10 border border-stone-300 shadow-md rotate-[1deg] hover:rotate-0 transition-transform group-hover:shadow-lg">
+                            <div className="bg-white p-3 border border-stone-300 shadow-md rotate-[1deg] hover:rotate-0 transition-transform group-hover:shadow-lg">
                                 <div className="aspect-square bg-stone-100 overflow-hidden border border-stone-200 relative">
                                     {isVideo ? (
                                         <button
@@ -234,12 +234,12 @@ export const EvidencePanel: React.FC<EvidencePanelProps> = ({
                                     )}
                                 </div>
 
-                                <div className="absolute bottom-2 left-3 right-3 flex flex-col">
+                                <div className="mt-3 flex flex-col gap-1.5">
                                     <input
                                         type="text"
                                         value={img.caption || ''}
                                         onChange={e => updateCaption(idx, e.target.value)}
-                                        className="text-[10px] font-bold text-stone-600 outline-none border-b border-transparent focus:border-stone-200 w-full mb-1 font-mono uppercase bg-transparent"
+                                        className="text-[10px] font-bold text-stone-600 outline-none border-b border-transparent focus:border-stone-200 w-full font-mono uppercase bg-transparent"
                                         placeholder="Untitled Evidence"
                                     />
                                     <div className="flex items-center justify-between">

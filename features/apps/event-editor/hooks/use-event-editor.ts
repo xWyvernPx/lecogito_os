@@ -40,6 +40,18 @@ export interface EventEditorFormValues {
     status: EventStatus;
 }
 
+const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|bmp|svg|heic|heif|avif)$/i;
+const VIDEO_EXT_RE = /\.(mp4|webm|ogg|mov|m4v|mkv|avi)$/i;
+
+const isSupportedMediaFile = (file: File): boolean =>
+    file.type.startsWith('image/') ||
+    file.type.startsWith('video/') ||
+    IMAGE_EXT_RE.test(file.name) ||
+    VIDEO_EXT_RE.test(file.name);
+
+const isVideoFile = (file: File): boolean =>
+    file.type.startsWith('video/') || VIDEO_EXT_RE.test(file.name);
+
 const STATUS_COLORS: Record<EventStatus, string> = {
     SOLVED: '#3b82f6',
     DECLASSIFIED: '#10b981',
@@ -144,13 +156,19 @@ export const useEventEditor = ({ win, onCancel, onSuccess }: UseEventEditorParam
             const presignResponse = await getBatchPresignedUrls({ files: fileInfos, path });
             const presignedDtos = presignResponse.data;
             await Promise.all(
-                presignedDtos.map((dto, i) =>
-                    fetch(dto.url, {
+                presignedDtos.map(async (dto, i) => {
+                    const res = await fetch(dto.url, {
                         method: 'PUT',
                         body: files[i],
-                        headers: { 'Content-Type': files[i].type, 'x-amz-tagging': dto.tags },
-                    })
-                )
+                        headers: {
+                            'Content-Type': files[i].type || 'application/octet-stream',
+                            'x-amz-tagging': dto.tags,
+                        },
+                    });
+                    if (!res.ok) {
+                        throw new Error(`Upload failed (${res.status}) for ${files[i].name}`);
+                    }
+                })
             );
             return presignedDtos.map(dto => ({ url: getPublicUrl(dto.url, dto.key), key: dto.key }));
         },
@@ -160,14 +178,17 @@ export const useEventEditor = ({ win, onCancel, onSuccess }: UseEventEditorParam
     // ─── Media Handling (Images & Videos) ───────────────────────────
     const processFiles = useCallback(async (fileList: FileList | null) => {
         if (!fileList || fileList.length === 0) return;
-        const files = Array.from(fileList).filter(
-            f => f.type.startsWith('image/') || f.type.startsWith('video/'),
-        );
-        if (files.length === 0) return;
+        const files = Array.from(fileList).filter(isSupportedMediaFile);
+        if (files.length === 0) {
+            toast.warning('Unsupported file type', {
+                description: 'Please select image or video files.',
+            });
+            return;
+        }
         setIsUploading(true);
         const drafts: UploadableImage[] = await Promise.all(
             files.map(async f => {
-                const isVideo = f.type.startsWith('video/');
+                const isVideo = isVideoFile(f);
                 const gps = isVideo ? undefined : await extractGPS(f).catch(() => undefined);
                 const nameParts = f.name.split('.');
                 const ext = nameParts.pop() ?? '';
@@ -189,7 +210,7 @@ export const useEventEditor = ({ win, onCancel, onSuccess }: UseEventEditorParam
         );
         setImages(prev => [...prev, ...drafts]);
         try {
-            const results = await uploadFiles(files, 'events');
+            const results = await uploadFiles(files, 'events/');
             setImages(prev =>
                 prev.map(img => {
                     const draftIdx = drafts.findIndex(d => d.previewUrl === img.previewUrl);
@@ -199,7 +220,9 @@ export const useEventEditor = ({ win, onCancel, onSuccess }: UseEventEditorParam
                     return img;
                 })
             );
-        } catch {
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to upload media files.';
+            toast.error('Upload failed', { description: message });
             setImages(prev =>
                 prev.map(img =>
                     drafts.some(d => d.previewUrl === img.previewUrl) && img.uploadStatus === 'uploading'

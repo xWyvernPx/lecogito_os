@@ -63,16 +63,19 @@ export const EventSummaryEditor: React.FC<EventSummaryEditorProps> = ({
             });
             const presignedDtos = presignResponse.data;
             await Promise.all(
-                presignedDtos.map((dto, idx) =>
-                    fetch(dto.url, {
+                presignedDtos.map(async (dto, idx) => {
+                    const res = await fetch(dto.url, {
                         method: 'PUT',
                         body: files[idx],
                         headers: {
-                            'Content-Type': files[idx].type,
+                            'Content-Type': files[idx].type || 'application/octet-stream',
                             'x-amz-tagging': dto.tags,
                         },
-                    }),
-                ),
+                    });
+                    if (!res.ok) {
+                        throw new Error(`Upload failed (${res.status}) for ${files[idx].name}`);
+                    }
+                }),
             );
             return presignedDtos.map(dto => ({
                 url: getPublicUrl(dto.url, dto.key),
