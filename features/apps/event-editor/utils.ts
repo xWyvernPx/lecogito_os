@@ -1,5 +1,4 @@
-// @ts-ignore
-import EXIF from 'exif-js';
+import exifr from 'exifr';
 
 // Helper to convert EXIF DMS to Decimal
 export const convertDMSToDD = (dms: number[], ref: string) => {
@@ -10,14 +9,14 @@ export const convertDMSToDD = (dms: number[], ref: string) => {
     return dd;
 };
 
-export const extractGPS = (file: File): Promise<{ lat: number, lng: number } | undefined> => {
+export const extractGPS = (file: File): Promise<{ lat: number; lng: number } | undefined> => {
     return new Promise((resolve) => {
         if (!file || file.size === 0) {
             resolve(undefined);
             return;
         }
         let settled = false;
-        const finish = (value: { lat: number, lng: number } | undefined) => {
+        const finish = (value: { lat: number; lng: number } | undefined) => {
             if (!settled) {
                 settled = true;
                 clearTimeout(timer);
@@ -25,29 +24,24 @@ export const extractGPS = (file: File): Promise<{ lat: number, lng: number } | u
             }
         };
         const timer = setTimeout(() => finish(undefined), 1500);
-        try {
-            EXIF.getData(file as any, function(this: any) {
-                try {
-                    const latData = EXIF.getTag(this, "GPSLatitude");
-                    const latRef = EXIF.getTag(this, "GPSLatitudeRef");
-                    const lngData = EXIF.getTag(this, "GPSLongitude");
-                    const lngRef = EXIF.getTag(this, "GPSLongitudeRef");
 
-                    if (latData && latRef && lngData && lngRef) {
-                        const lat = convertDMSToDD(latData, latRef);
-                        const lng = convertDMSToDD(lngData, lngRef);
-                        finish({ lat, lng });
-                    } else {
-                        finish(undefined);
-                    }
-                } catch (e) {
-                    console.error("EXIF Parsing Error", e);
+        exifr.gps(file)
+            .then((coords) => {
+                if (
+                    coords &&
+                    typeof coords.latitude === 'number' &&
+                    typeof coords.longitude === 'number' &&
+                    Number.isFinite(coords.latitude) &&
+                    Number.isFinite(coords.longitude)
+                ) {
+                    finish({ lat: coords.latitude, lng: coords.longitude });
+                } else {
                     finish(undefined);
                 }
+            })
+            .catch((e) => {
+                console.error("EXIF Parsing Error", e);
+                finish(undefined);
             });
-        } catch (e) {
-            console.error("File Reading Error", e);
-            finish(undefined);
-        }
     });
 };
